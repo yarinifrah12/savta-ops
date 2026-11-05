@@ -1,0 +1,15 @@
+{
+  "name": "savta-ops",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "build:domain": "pnpm --filter @savta/domain build",
+    "dev:api": "pnpm --filter @savta/api dev",
+    "dev:web": "pnpm --filter @savta/web dev",
+    "db:migrate": "pnpm --filter @savta/api prisma:migrate",
+    "db:seed": "pnpm --filter @savta/api seed",
+    "db:reset": "pnpm --filter @savta/api db:reset",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
