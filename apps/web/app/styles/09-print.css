@@ -1,0 +1,102 @@
+/* A4 printing of orders, delivery notes and the production report. */
+
+#print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  body.printing > *:not(#print-root) {
+    display: none !important;
+  }
+  body.printing #print-root {
+    display: block;
+  }
+  body.printing {
+    background: #fff;
+  }
+  .pdoc {
+    box-shadow: none;
+    border: 0;
+    max-width: none;
+    padding: 0;
+    break-after: page;
+    color: #000;
+  }
+  .pdoc:last-child {
+    break-after: auto;
+  }
+  .pdoc table {
+    font-size: 12pt;
+  }
+  .pdoc th {
+    background: #eee !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .pdoc .logo {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+.pdoc .dept-sum > div {
+  border: 1px solid #ccc;
+  background: #fff;
+}
+
+.pdoc td.tick {
+  width: 70px;
+  border: 1px solid #999;
+}
+
+.pdoc .dept {
+  break-inside: avoid;
+}
+
+/* off-screen A4 sheet that PDF reports are drawn from (files.js) */
+.pdf-root {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  width: 760px;
+  background: #fff;
+  color: #000;
+}
+
+.pdf-root .pdoc {
+  box-shadow: none;
+  border: 0;
+  max-width: none;
+  padding: 0;
+  color: #000;
+  background: #fff;
+}
+
+.pdf-root .pdoc th {
+  background: #eee;
+}
+
+/* the logo is a CSS mask, which the PDF renderer cannot draw; the business name stays */
+.pdf-root .logo {
+  display: none;
+}
+
+/* carton labels print on their own 100 × 100 mm page (thermal label printer) */
+@page label {
+  size: 100mm 100mm;
+  margin: 0;
+}
+@media print {
+  .lbl-print {
+    page: label;
+  }
+  .lbl-print .clabel {
+    border: 0;
+    width: 100mm;
+    height: 100mm;
+  }
+}

@@ -1,0 +1,120 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { z } from 'zod';
+import { audit, normEmail, requireStaff } from '@/lib/auth';
+import { db } from '@/lib/db';
+import { isOpen, nextStatus, STATUS_HE } from '@/lib/orders';
+
+const id = z.string().min(1).max(40);
+const back = (form: FormData, fallback: string) => {
+  const to = String(form.get('back') || fallback);
+  return to.startsWith('/admin') ? to : fallback;
+};
+
+/** Moves an order one step along the flow, rejects it, or approves/declines a cancellation request. */
+export async function orderAction(form: FormData) {
+  const u = await requireStaff();
+  const orderId = id.parse(form.get('orderId'));
+  const act = z.enum(['advance', 'reject', 'cancel_ok', 'cancel_no']).parse(form.get('act'));
+  const o = await db.order.findUnique({ where: { id: orderId } });
+  if (!o) redirect('/admin');
+  let status = o.status;
+  let detail: string | null = null;
+  const data: { status?: string; cancelRequested?: null } = {};
+  if (act === 'advance') {
+    const nx = nextStatus(o.status);
+    if (!nx || o.cancelRequested) redirect(back(form, `/admin/orders/${orderId}`));
+    status = nx;
+  } else if (act === 'reject') {
+    if (o.status !== 'PENDING_APPROVAL') redirect(back(form, `/admin/orders/${orderId}`));
+    status = 'REJECTED';
+    detail = String(form.get('reason') || '').slice(0, 300) || null;
+  } else if (act === 'cancel_ok') {
+    if (!o.cancelRequested || !isOpen(o.status)) redirect(back(form, `/admin/orders/${orderId}`));
+    status = 'CANCELLED';
+  } else {
+    if (!o.cancelRequested) redirect(back(form, `/admin/orders/${orderId}`));
+    data.cancelRequested = null;
+    detail = 'בקשת הביטול נדחתה';
+  }
+  if (status !== o.status) data.status = status;
+  // optimistic check: only update if nobody changed the order meanwhile
+  const r = await db.order.updateMany({ where: { id: orderId, updatedAt: o.updatedAt }, data });
+  if (r.count) {
+    await db.orderEvent.create({ data: { orderId, actorId: u.id, action: act, detail: detail || STATUS_HE[status] } });
+    await audit(`order.${act}`, u.id, orderId, status);
+  }
+  revalidatePath('/admin', 'layout');
+  redirect(back(form, `/admin/orders/${orderId}`));
+}
+
+const customerSchema = z.object({ name: z.string().trim().min(2).max(120), taxId: z.string().trim().max(20).optional() });
+export async function createCustomer(form: FormData) {
+  const u = await requireStaff(true);
+  const p = customerSchema.parse({ name: form.get('name'), taxId: form.get('taxId') || undefined });
+  const c = await db.customer.create({ data: { name: p.name, taxId: p.taxId || null } });
+  await audit('customer.create', u.id, c.id, p.name);
+  redirect(`/admin/customers/${c.id}`);
+}
+
+const siteSchema = z.object({
+  customerId: id,
+  name: z.string().trim().min(2).max(120),
+  address: z.string().trim().min(3).max(200),
+  city: z.string().trim().min(2).max(80),
+  note: z.string().trim().max(200).optional(),
+});
+export async function addSite(form: FormData) {
+  const u = await requireStaff(true);
+  const p = siteSchema.parse(Object.fromEntries(['customerId', 'name', 'address', 'city', 'note'].map((k) => [k, form.get(k) || undefined])));
+  const s = await db.site.create({ data: { ...p, note: p.note || null } });
+  await audit('site.create', u.id, s.id, p.name);
+  revalidatePath(`/admin/customers/${p.customerId}`);
+}
+
+export async function toggleSite(form: FormData) {
+  const u = await requireStaff(true);
+  const s = await db.site.findUniqueOrThrow({ where: { id: id.parse(form.get('siteId')) } });
+  await db.site.update({ where: { id: s.id }, data: { active: !s.active } });
+  await audit('site.toggle', u.id, s.id, String(!s.active));
+  revalidatePath(`/admin/customers/${s.customerId}`);
+}
+
+const userSchema = z.object({
+  email: z.string().trim().email().max(200),
+  name: z.string().trim().min(2).max(80),
+  phone: z.string().trim().max(20).optional(),
+});
+/** Adds a person who may sign in. Customers get role CUSTOMER tied to their business; staff are added by an admin. */
+export async function addUser(form: FormData) {
+  const u = await requireStaff(true);
+  const p = userSchema.parse({ email: form.get('email'), name: form.get('name'), phone: form.get('phone') || undefined });
+  const customerId = form.get('customerId') ? id.parse(form.get('customerId')) : null;
+  const role = customerId ? 'CUSTOMER' : z.enum(['STAFF', 'ADMIN']).parse(form.get('role'));
+  const email = normEmail(p.email);
+  const exists = await db.user.findUnique({ where: { email } });
+  const to = customerId ? `/admin/customers/${customerId}` : '/admin/staff';
+  if (exists) redirect(`${to}?e=exists`);
+  const nu = await db.user.create({ data: { email, name: p.name, phone: p.phone || null, role, customerId } });
+  await audit('user.create', u.id, nu.id, `${role} ${email}`);
+  redirect(to);
+}
+
+export async function toggleUser(form: FormData) {
+  const u = await requireStaff(true);
+  const target = await db.user.findUniqueOrThrow({ where: { id: id.parse(form.get('userId')) } });
+  if (target.id === u.id) redirect('/admin/staff?e=self');
+  await db.user.update({ where: { id: target.id }, data: { active: !target.active } });
+  if (target.active) await db.session.deleteMany({ where: { userId: target.id } });
+  await audit('user.toggle', u.id, target.id, String(!target.active));
+  revalidatePath('/admin', 'layout');
+}
+
+export async function toggleProduct(form: FormData) {
+  const u = await requireStaff(true);
+  const p = await db.product.findUniqueOrThrow({ where: { id: id.parse(form.get('productId')) } });
+  await db.product.update({ where: { id: p.id }, data: { active: !p.active } });
+  await audit('product.toggle', u.id, p.id, String(!p.active));
+  revalidatePath('/admin/catalog');
+}

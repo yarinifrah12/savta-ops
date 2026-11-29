@@ -1,0 +1,56 @@
+import { requireStaff } from '@/lib/auth';
+import { db } from '@/lib/db';
+import { addUser, toggleUser } from '@/app/actions/admin';
+
+export default async function Staff({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
+  const me = await requireStaff(true);
+  const { e } = await searchParams;
+  const list = await db.user.findMany({ where: { role: { in: ['STAFF', 'ADMIN'] } }, orderBy: { name: 'asc' } });
+  return (
+    <>
+      <h1>צוות</h1>
+      <p className="muted">"צוות" רואה הזמנות ודוח ייצור. "מנהל" גם מנהל לקוחות, קטלוג וצוות.</p>
+      {e === 'exists' && <p className="form-msg err">המייל הזה כבר רשום במערכת.</p>}
+      <table className="adm-table">
+        <tbody>
+          {list.map((u) => (
+            <tr key={u.id}>
+              <td>{u.name}</td>
+              <td dir="ltr" style={{ textAlign: 'right' }}>
+                {u.email}
+              </td>
+              <td>{u.role === 'ADMIN' ? 'מנהל' : 'צוות'}</td>
+              <td>{u.active ? 'פעיל' : 'מושבת'}</td>
+              <td>
+                {u.id !== me.id && (
+                  <form action={toggleUser}>
+                    <input type="hidden" name="userId" value={u.id} />
+                    <button className="btn-ghost sm">{u.active ? 'השבתה' : 'הפעלה'}</button>
+                  </form>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <form action={addUser} className="card-box inline-form" style={{ marginTop: 18 }}>
+        <div className="fld">
+          <label htmlFor="sn">שם</label>
+          <input id="sn" name="name" required minLength={2} />
+        </div>
+        <div className="fld">
+          <label htmlFor="se">מייל</label>
+          <input id="se" name="email" type="email" required dir="ltr" />
+        </div>
+        <div className="fld">
+          <label htmlFor="sr">תפקיד</label>
+          <select id="sr" name="role" defaultValue="STAFF">
+            <option value="STAFF">צוות</option>
+            <option value="ADMIN">מנהל</option>
+          </select>
+        </div>
+        <button className="btn">הוספה</button>
+      </form>
+    </>
+  );
+}

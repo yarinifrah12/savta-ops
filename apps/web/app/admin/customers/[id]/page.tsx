@@ -1,0 +1,102 @@
+import { notFound } from 'next/navigation';
+import { requireStaff } from '@/lib/auth';
+import { db } from '@/lib/db';
+import { addSite, addUser, toggleSite, toggleUser } from '@/app/actions/admin';
+
+export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string }> }) {
+  await requireStaff(true);
+  const { id } = await params;
+  const { e } = await searchParams;
+  const c = await db.customer.findUnique({ where: { id }, include: { sites: { orderBy: { name: 'asc' } }, users: { orderBy: { name: 'asc' } } } });
+  if (!c) notFound();
+  return (
+    <>
+      <h1>{c.name}</h1>
+      <section className="stack">
+        <h2>משתמשים שיכולים להזמין</h2>
+        <p className="muted">כל משתמש נכנס עם קוד חד־פעמי שנשלח למייל שלו. אין סיסמאות.</p>
+        {e === 'exists' && <p className="form-msg err">המייל הזה כבר רשום במערכת.</p>}
+        <table className="adm-table">
+          <tbody>
+            {c.users.map((u) => (
+              <tr key={u.id}>
+                <td>{u.name}</td>
+                <td dir="ltr" style={{ textAlign: 'right' }}>
+                  {u.email}
+                </td>
+                <td dir="ltr" style={{ textAlign: 'right' }}>
+                  {u.phone}
+                </td>
+                <td>{u.active ? 'פעיל' : 'מושבת'}</td>
+                <td>
+                  <form action={toggleUser}>
+                    <input type="hidden" name="userId" value={u.id} />
+                    <button className="btn-ghost sm">{u.active ? 'השבתה' : 'הפעלה'}</button>
+                  </form>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <form action={addUser} className="card-box inline-form">
+          <input type="hidden" name="customerId" value={c.id} />
+          <div className="fld">
+            <label htmlFor="un">שם</label>
+            <input id="un" name="name" required minLength={2} />
+          </div>
+          <div className="fld">
+            <label htmlFor="ue">מייל</label>
+            <input id="ue" name="email" type="email" required dir="ltr" />
+          </div>
+          <div className="fld">
+            <label htmlFor="up">טלפון (לא חובה)</label>
+            <input id="up" name="phone" type="tel" dir="ltr" />
+          </div>
+          <button className="btn">הוספת משתמש</button>
+        </form>
+
+        <h2>כתובות אספקה</h2>
+        <table className="adm-table">
+          <tbody>
+            {c.sites.map((s) => (
+              <tr key={s.id}>
+                <td>{s.name}</td>
+                <td>
+                  {s.address}, {s.city}
+                </td>
+                <td>{s.note}</td>
+                <td>{s.active ? 'פעילה' : 'מושבתת'}</td>
+                <td>
+                  <form action={toggleSite}>
+                    <input type="hidden" name="siteId" value={s.id} />
+                    <button className="btn-ghost sm">{s.active ? 'השבתה' : 'הפעלה'}</button>
+                  </form>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <form action={addSite} className="card-box inline-form">
+          <input type="hidden" name="customerId" value={c.id} />
+          <div className="fld">
+            <label htmlFor="sn">שם הסניף</label>
+            <input id="sn" name="name" required minLength={2} />
+          </div>
+          <div className="fld">
+            <label htmlFor="sa">רחוב ומספר</label>
+            <input id="sa" name="address" required minLength={3} />
+          </div>
+          <div className="fld">
+            <label htmlFor="sc">עיר</label>
+            <input id="sc" name="city" required minLength={2} />
+          </div>
+          <div className="fld">
+            <label htmlFor="so">הערות לפריקה</label>
+            <input id="so" name="note" />
+          </div>
+          <button className="btn">הוספת כתובת</button>
+        </form>
+      </section>
+    </>
+  );
+}

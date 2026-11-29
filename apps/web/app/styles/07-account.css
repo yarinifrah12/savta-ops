@@ -1,0 +1,147 @@
+/* My orders and SMS login. */
+
+.orders-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.order-row {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.order-row header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: baseline;
+}
+
+.order-row header b {
+  font-size: 16px;
+}
+
+.order-row header span {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.order-row .again {
+  margin-inline-start: auto;
+}
+
+.or-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: baseline;
+  width: 100%;
+  text-align: start;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+}
+
+.or-head b {
+  font-size: 17px;
+}
+
+.or-head span {
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+.or-head .chev {
+  margin-inline-start: auto;
+  font-size: 16px;
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  transition: transform var(--t-med);
+}
+
+.order-row.open {
+  border-color: var(--brand);
+}
+
+.od {
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+  padding: 14px 16px;
+}
+
+.od-kv small {
+  color: var(--ink-3);
+}
+
+.or-foot {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.login {
+  max-width: 440px;
+  display: grid;
+  gap: 14px;
+}
+
+.login .btn {
+  margin-top: 4px;
+}
+
+.order-row.open .or-head .chev {
+  transform: rotate(180deg);
+}
+
+/* cancellation: request form and its status, in "my orders" and on the staff order card */
+.cx-box {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 14px;
+  margin: 10px 0;
+  background: var(--surface);
+  display: grid;
+  gap: 10px;
+}
+
+.cx-box h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.cx-box p {
+  margin: 0;
+}
+
+.cx-note {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  font-size: 15px;
+}
+
+.cx-note.info {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.cx-note.ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.cx-note.warn {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.cx-btn {
+  color: var(--danger);
+}

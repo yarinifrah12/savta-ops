@@ -1,0 +1,59 @@
+/* Design tokens: colours, type, radius, shadow, motion.
+   Brand palette (approved 2026-11-05): home red for actions, mustard yellow for the main CTA and wordmark,
+   dark brown header, warm cream background. Every text pair is checked for WCAG AA contrast.
+   Light only, on every screen including admin (owner's decision, 2026-11-09). No dark theme and no theme toggle. */
+
+:root {
+  /* surfaces and text */
+  --bg: #fbf5ec; /* warm cream page background */
+  --cream: #f6ebd9; /* home sections and collection pills */
+  --surface: #ffffff;
+  --surface-2: #f5ecdf;
+  --line: #e6ded3;
+  --input-line: #8f847a; /* 3:1 against white, for form borders */
+  --ink: #2a1f18;
+  --ink-2: #5c5048;
+  --ink-3: #7a6e66;
+
+  /* brand */
+  --brand: #a6262c; /* home red: actions, selection, section titles */
+  --brand-ink: #ffffff;
+  --brand-soft: #f9e4e0;
+  --saffron: #e9a920; /* mustard yellow: focus ring, counters */
+  --saffron-soft: #fcefcf;
+  --blush: #f2b42f; /* mustard button (main CTA) and the wordmark on the header */
+  --blush-ink: #3a1a10;
+  --logo: #63250e; /* logo line drawing on light surfaces */
+
+  /* header (customer) and admin side menu */
+  --hdr: #4a2318;
+  --hdr-ink: #f6ede4;
+  --hdr-ink-2: #d9c6b8;
+  --shell: #2e2119;
+  --shell-ink: #f3eee6;
+  --shell-ink-2: #bfb2a6;
+
+  /* status */
+  --success: #2f6b3e;
+  --success-soft: #e6f0e8;
+  --warning: #9a5b00;
+  --warning-soft: #fbeedb;
+  --danger: #b3261e;
+  --danger-soft: #f9e3e1;
+  --info: #2f5a85;
+  --info-soft: #e3ecf5;
+
+  /* type: Assistant for all UI text; Amatic SC for display only (wordmark, titles), never below 28px */
+  --font-ui: 'Assistant', 'Segoe UI', Arial, sans-serif;
+  --font-brand: 'Amatic SC', 'Assistant', 'Segoe UI', sans-serif;
+
+  /* shape and motion */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --shadow: 0 1px 2px rgba(42, 31, 24, 0.06), 0 4px 16px rgba(42, 31, 24, 0.06);
+  --t-fast: 120ms;
+  --t-med: 180ms;
+  color-scheme: light;
+}
+:root { --logo-img: url(/logo.png); }

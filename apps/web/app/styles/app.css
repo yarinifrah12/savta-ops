@@ -1,0 +1,24 @@
+/* Additions for the real app (forms that post to the server, messages, admin tables). */
+.form-msg { margin: 8px 0 0; font-size: 14px; }
+.form-msg.err { color: var(--danger); }
+.form-msg.ok { color: var(--success, #2e6b34); }
+.page-narrow { max-width: 560px; margin: 0 auto; }
+.adm-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.adm-table th, .adm-table td { text-align: start; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 15px; vertical-align: top; }
+.adm-table th { background: var(--surface-2); font-weight: 700; }
+.adm-table tr:last-child td { border-bottom: 0; }
+.adm-wrap { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+.adm-nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.adm-nav a { color: inherit; text-decoration: none; padding: 6px 0; }
+.adm-nav a[aria-current='page'] { font-weight: 700; border-bottom: 2px solid currentColor; }
+.adm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 18px; }
+.adm-bar h1 { margin: 0; }
+.inline-form { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.stack { display: grid; gap: 12px; }
+.card-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px; }
+.muted { color: var(--ink-3); }
+.table-scroll { overflow-x: auto; }
+@media print { .no-print { display: none !important; } }
+.skip { position: absolute; inset-inline-start: 8px; top: -60px; z-index: 100; background: var(--surface); color: var(--ink); padding: 10px 14px; border-radius: var(--r-md); }
+.skip:focus { top: 8px; }
+.catnav nav button, .menu-panel button { background: none; border-top: 0; border-inline: 0; font: inherit; cursor: pointer; text-align: start; }

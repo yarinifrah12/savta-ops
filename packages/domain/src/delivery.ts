@@ -10,7 +10,7 @@ export interface DeliverySettings {
 export const DEFAULT_DELIVERY_SETTINGS: DeliverySettings = {
   deliveryWeekdays: [0, 2, 4], // "ההפצה 3 ימים בשבוע" - which days is configurable; placeholder until confirmed
   cutoffHour: 12,
-  leadDays: 2,
+  leadDays: 7, // owner 2026-11-09: "אספקה שבוע מראש"
   noHighSensitivityOnWeekdays: [0], // "יום א' אין הזמנות מרגישות גבוהה"
 };
 

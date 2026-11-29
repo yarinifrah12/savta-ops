@@ -1,0 +1,161 @@
+// Savta Masoudi ordering system. Whole cartons only: trays and kg are always derived from carton_quantity.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  STAFF
+  ADMIN
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  taxId     String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  users     User[]
+  sites     Site[]
+  orders    Order[]
+}
+
+model User {
+  id         String    @id @default(cuid())
+  email      String    @unique
+  name       String
+  phone      String?
+  role       Role      @default(CUSTOMER)
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id])
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  lastLogin  DateTime?
+  sessions   Session[]
+  orders     Order[]   @relation("createdBy")
+  favorites  Favorite[]
+}
+
+model LoginCode {
+  id        String   @id @default(cuid())
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  usedAt    DateTime?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  lastSeen  DateTime @default(now())
+  createdAt DateTime @default(now())
+}
+
+model Site {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  name       String
+  address    String
+  city       String
+  note       String?
+  active     Boolean  @default(true)
+  orders     Order[]
+}
+
+model Product {
+  id        String      @id @default(cuid())
+  sku       String      @unique
+  name      String
+  desc      String?
+  category  String
+  sensitivity String    @default("בינוני")
+  photo     String?
+  active    Boolean     @default(true)
+  // kg per CPET tray; owner: 2 kg for every dish unless overridden
+  trayKg    Decimal     @default(2) @db.Decimal(6, 3)
+  sort      Int         @default(0)
+  lines     OrderLine[]
+  favorites Favorite[]
+}
+
+model Favorite {
+  userId    String
+  productId String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+}
+
+model Order {
+  id             String      @id @default(cuid())
+  number         Int         @unique @default(autoincrement())
+  customerId     String
+  customer       Customer    @relation(fields: [customerId], references: [id])
+  siteId         String
+  site           Site        @relation(fields: [siteId], references: [id])
+  deliveryDate   DateTime    @db.Date
+  deliveryWindow String
+  contactName    String
+  contactPhone   String
+  contactEmail   String
+  note           String?
+  status         String      @default("PENDING_APPROVAL")
+  cancelRequested DateTime?
+  cancelReason   String?
+  createdById    String
+  createdBy      User        @relation("createdBy", fields: [createdById], references: [id])
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  lines          OrderLine[]
+  events         OrderEvent[]
+
+  @@index([deliveryDate])
+  @@index([customerId, createdAt])
+}
+
+model OrderLine {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  cartons   Int
+
+  @@unique([orderId, productId])
+}
+
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actorId   String?
+  action    String
+  detail    String?
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  target    String?
+  detail    String?
+  ip        String?
+  createdAt DateTime @default(now())
+}

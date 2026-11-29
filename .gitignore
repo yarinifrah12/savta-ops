@@ -6,3 +6,4 @@ dist
 .dev-outbox
 coverage
 apps/web/next-env.d.ts
+tsconfig.tsbuildinfo

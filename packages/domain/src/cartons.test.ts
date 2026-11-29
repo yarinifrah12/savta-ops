@@ -58,8 +58,8 @@ describe('workflow', () => {
 
 describe('delivery dates', () => {
   it('respects lead days, cutoff and delivery weekdays', () => {
-    // Wednesday 2026-11-04 10:00 local, lead 2 -> earliest Friday 6th; delivery days Sun/Tue/Thu
+    // Wednesday 2026-11-04 10:00 local, lead 7 (a week ahead) -> earliest Wed 11th; delivery days Sun/Tue/Thu
     const dates = availableDeliveryDates(new Date(Date.UTC(2026, 10, 4, 10)), DEFAULT_DELIVERY_SETTINGS, 3);
-    expect(dates).toEqual(['2026-11-08', '2026-11-10', '2026-11-12']);
+    expect(dates).toEqual(['2026-11-12', '2026-11-15', '2026-11-17']);
   });
 });
