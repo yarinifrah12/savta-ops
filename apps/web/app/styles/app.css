@@ -22,3 +22,27 @@
 .skip { position: absolute; inset-inline-start: 8px; top: -60px; z-index: 100; background: var(--surface); color: var(--ink); padding: 10px 14px; border-radius: var(--r-md); }
 .skip:focus { top: 8px; }
 .catnav nav button, .menu-panel button { background: none; border-top: 0; border-inline: 0; font: inherit; cursor: pointer; text-align: start; }
+
+/* Production stickers: black only (thermal printers), sizes scale with the label via container units. */
+.stk-sheet { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px; background: var(--surface-2); border-radius: var(--r-md); }
+.stk {
+  container-type: size;
+  box-sizing: border-box;
+  background: #fff;
+  color: #000;
+  border: 1px dashed #999;
+  padding: 1.2mm 1.8mm;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  font-family: Arial, 'Assistant', sans-serif;
+  overflow: hidden;
+}
+.stk-top { display: flex; justify-content: space-between; gap: 4px; font-size: 8cqh; line-height: 1.1; white-space: nowrap; overflow: hidden; }
+.stk-top span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.stk-site { font-weight: 700; font-size: 17cqh; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stk-box { display: grid; grid-template-columns: 1fr auto; border: 0.35mm solid #000; margin: 2cqh 0; min-height: 0; }
+.stk-dish { font-weight: 700; font-size: 12cqh; line-height: 1.15; padding: 1cqh 2cqw; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; align-self: center; }
+.stk-qty { border-inline-start: 0.35mm solid #000; display: grid; align-content: center; justify-items: center; padding: 0 3cqw; min-width: 18cqw; }
+.stk-qty b { font-size: 20cqh; line-height: 1; }
+.stk-qty span { font-size: 8cqh; font-weight: 700; }
+.stk-date { font-weight: 700; font-size: 12cqh; text-align: center; line-height: 1.1; }

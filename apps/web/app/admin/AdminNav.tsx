@@ -7,6 +7,7 @@ export default function AdminNav({ isAdmin }: { isAdmin: boolean }) {
   const items: [string, string][] = [
     ['/admin', 'הזמנות'],
     ['/admin/production', 'דוח ייצור'],
+    ['/admin/stickers', 'מדבקות ייצור'],
     ...(isAdmin
       ? ([
           ['/admin/customers', 'לקוחות'],

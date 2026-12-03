@@ -118,3 +118,18 @@ export async function toggleProduct(form: FormData) {
   await audit('product.toggle', u.id, p.id, String(!p.active));
   revalidatePath('/admin/catalog');
 }
+
+const stickerSchema = z.object({
+  w: z.coerce.number().int().min(20).max(150),
+  h: z.coerce.number().int().min(15).max(150),
+  unit: z.enum(['cartons', 'trays']),
+  bsd: z.boolean(),
+});
+/** Production sticker size and contents, set once to match the label roll in the printer. */
+export async function saveStickerSettings(form: FormData) {
+  const u = await requireStaff(true);
+  const s = stickerSchema.parse({ w: form.get('w'), h: form.get('h'), unit: form.get('unit'), bsd: form.get('bsd') === 'on' });
+  await db.setting.upsert({ where: { key: 'stickers' }, update: { value: JSON.stringify(s) }, create: { key: 'stickers', value: JSON.stringify(s) } });
+  await audit('settings.stickers', u.id, undefined, JSON.stringify(s));
+  redirect(back(form, '/admin/stickers'));
+}

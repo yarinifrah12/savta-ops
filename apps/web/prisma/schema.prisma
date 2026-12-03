@@ -159,3 +159,10 @@ model AuditLog {
   ip        String?
   createdAt DateTime @default(now())
 }
+
+/** Small key/value settings edited by admins (for example the production sticker size). */
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
