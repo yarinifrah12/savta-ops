@@ -17,6 +17,7 @@
   "dependencies": {
     "@prisma/client": "6.16.2",
     "@savta/domain": "workspace:*",
+    "jsbarcode": "3.11.6",
     "next": "15.5.4",
     "react": "19.1.1",
     "react-dom": "19.1.1",

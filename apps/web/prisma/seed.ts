@@ -31,6 +31,12 @@ async function main() {
   }
   console.log(`catalog: ${rows.length} dishes`);
 
+  // Yochananof item codes (owner's list). Only fills empty codes, so an edit made in the admin is never overwritten.
+  const yc: { codes: Record<string, string> } = JSON.parse(readFileSync(join(__dirname, 'data', 'yochananof-codes.json'), 'utf8'));
+  for (const [sku, code] of Object.entries(yc.codes)) {
+    await db.product.updateMany({ where: { sku, yochananofCode: null }, data: { yochananofCode: code } });
+  }
+
   const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
   if (adminEmail) {
     await db.user.upsert({

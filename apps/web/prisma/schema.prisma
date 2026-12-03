@@ -88,6 +88,8 @@ model Product {
   active    Boolean     @default(true)
   // kg per CPET tray; owner: 2 kg for every dish unless overridden
   trayKg    Decimal     @default(2) @db.Decimal(6, 3)
+  // Yochananof's own item code for this dish (from the owner's list, 2026-12-03). Several dishes may share one code.
+  yochananofCode String?
   sort      Int         @default(0)
   lines     OrderLine[]
   favorites Favorite[]

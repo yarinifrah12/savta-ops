@@ -124,12 +124,24 @@ const stickerSchema = z.object({
   h: z.coerce.number().int().min(15).max(150),
   unit: z.enum(['cartons', 'trays']),
   bsd: z.boolean(),
+  barcode: z.boolean(),
 });
 /** Production sticker size and contents, set once to match the label roll in the printer. */
 export async function saveStickerSettings(form: FormData) {
   const u = await requireStaff(true);
-  const s = stickerSchema.parse({ w: form.get('w'), h: form.get('h'), unit: form.get('unit'), bsd: form.get('bsd') === 'on' });
+  const s = stickerSchema.parse({ w: form.get('w'), h: form.get('h'), unit: form.get('unit'), bsd: form.get('bsd') === 'on', barcode: form.get('barcode') === 'on' });
   await db.setting.upsert({ where: { key: 'stickers' }, update: { value: JSON.stringify(s) }, create: { key: 'stickers', value: JSON.stringify(s) } });
   await audit('settings.stickers', u.id, undefined, JSON.stringify(s));
   redirect(back(form, '/admin/stickers'));
+}
+
+/** Yochananof's item code for one dish. Digits only; empty clears it. */
+export async function setYochananofCode(form: FormData) {
+  const u = await requireStaff(true);
+  const productId = id.parse(form.get('productId'));
+  const raw = String(form.get('code') || '').trim();
+  const code = raw === '' ? null : z.string().regex(/^\d{4,13}$/).parse(raw);
+  await db.product.update({ where: { id: productId }, data: { yochananofCode: code } });
+  await audit('product.yochananof_code', u.id, productId, code || '');
+  revalidatePath('/admin/catalog');
 }
