@@ -12,7 +12,8 @@
     "seed": "tsx prisma/seed.ts",
     "db:reset": "prisma migrate reset --force",
     "test": "vitest run",
-    "vercel-build": "prisma generate && prisma migrate deploy && tsx prisma/seed.ts && next build"
+    "vercel-build": "prisma generate && prisma migrate deploy && tsx prisma/seed.ts && next build",
+    "render-start": "prisma migrate deploy && tsx prisma/seed.ts && next start -p ${PORT:-3000}"
   },
   "dependencies": {
     "@prisma/client": "6.16.2",

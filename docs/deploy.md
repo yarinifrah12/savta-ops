@@ -19,3 +19,9 @@ SEED_DEMO=1 pnpm --filter @savta/web seed
 pnpm dev:web
 ```
 Without `RESEND_API_KEY` (and not in production) sign-in codes are written to `apps/web/.dev-outbox`. In production the app refuses to start a sign-in without a mail provider: there are no fake codes.
+
+## Render (test environment)
+`render.yaml` at the repo root is a Render Blueprint: a Node web service plus a Postgres database, both in Frankfurt.
+In Render: New → Blueprint → pick this repo. Render generates `AUTH_SECRET` itself and asks for `RESEND_API_KEY`, `MAIL_FROM`, `SEED_ADMIN_EMAIL` and `SEED_ADMIN_NAME`.
+Each start applies migrations and seeds the catalog and the first admin, then runs `next start` on Render's `PORT`.
+The free plans sleep when idle, and the free database expires after 30 days. Use paid plans before real customers.
