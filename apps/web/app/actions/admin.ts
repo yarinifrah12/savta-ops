@@ -145,3 +145,12 @@ export async function setYochananofCode(form: FormData) {
   await audit('product.yochananof_code', u.id, productId, code || '');
   revalidatePath('/admin/catalog');
 }
+
+/** Turns Yochananof item codes on this customer's delivery notes on or off. */
+export async function toggleCustomerCodes(form: FormData) {
+  const u = await requireStaff(true);
+  const c = await db.customer.findUniqueOrThrow({ where: { id: id.parse(form.get('customerId')) } });
+  await db.customer.update({ where: { id: c.id }, data: { yochananofCodes: !c.yochananofCodes } });
+  await audit('customer.yochananof_codes', u.id, c.id, String(!c.yochananofCodes));
+  revalidatePath(`/admin/customers/${c.id}`);
+}

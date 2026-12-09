@@ -20,6 +20,8 @@ model Customer {
   name      String
   taxId     String?
   active    Boolean  @default(true)
+  // print Yochananof's item codes on this customer's delivery notes (owner, 2026-12-09)
+  yochananofCodes Boolean @default(false)
   createdAt DateTime @default(now())
   users     User[]
   sites     Site[]

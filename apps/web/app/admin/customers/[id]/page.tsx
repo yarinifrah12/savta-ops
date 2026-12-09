@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { requireStaff } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { addSite, addUser, toggleSite, toggleUser } from '@/app/actions/admin';
+import { addSite, addUser, toggleCustomerCodes, toggleSite, toggleUser } from '@/app/actions/admin';
 
 export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string }> }) {
   await requireStaff(true);
@@ -12,6 +12,13 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   return (
     <>
       <h1>{c.name}</h1>
+      <form action={toggleCustomerCodes} className="card-box inline-form" style={{ marginBottom: 14 }}>
+        <input type="hidden" name="customerId" value={c.id} />
+        <span>
+          קודי פריט של יוחננוף בתעודת המשלוח: <b>{c.yochananofCodes ? 'מודפסים' : 'לא מודפסים'}</b>
+        </span>
+        <button className="btn-ghost sm">{c.yochananofCodes ? 'הפסקה' : 'הדפסה'}</button>
+      </form>
       <section className="stack">
         <h2>משתמשים שיכולים להזמין</h2>
         <p className="muted">כל משתמש נכנס עם קוד חד־פעמי שנשלח למייל שלו. אין סיסמאות.</p>

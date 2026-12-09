@@ -12,6 +12,7 @@ export default async function DeliveryNote({ params }: { params: Promise<{ id: s
   });
   if (!o) notFound();
   const c = o.lines.reduce((s, l) => s + l.cartons, 0);
+  const yc = o.customer.yochananofCodes;
   return (
     <article className="card-box dn-doc">
       <div className="adm-bar no-print">
@@ -44,6 +45,7 @@ export default async function DeliveryNote({ params }: { params: Promise<{ id: s
         <thead>
           <tr>
             <th>מק״ט</th>
+            {yc && <th>קוד יוחננוף</th>}
             <th>מוצר</th>
             <th>קרטונים</th>
             <th>משקל בפועל (ק״ג)</th>
@@ -53,6 +55,7 @@ export default async function DeliveryNote({ params }: { params: Promise<{ id: s
           {o.lines.map((l) => (
             <tr key={l.id}>
               <td>{l.product.sku}</td>
+              {yc && <td dir="ltr" style={{ textAlign: 'right' }}>{l.product.yochananofCode || '—'}</td>}
               <td>{l.product.name}</td>
               <td>{l.cartons}</td>
               <td style={{ minWidth: 120 }} />
@@ -60,6 +63,7 @@ export default async function DeliveryNote({ params }: { params: Promise<{ id: s
           ))}
           <tr>
             <td />
+            {yc && <td />}
             <td>
               <b>סה״כ</b>
             </td>

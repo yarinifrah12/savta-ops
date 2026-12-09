@@ -1,5 +1,5 @@
 {
- "_source": "ברקוד יוחננוף.xlsx from the owner, 2026-12-03. Not in the list: 029, 038, 047, 061-064. In the list but not in the catalog: קציצות עוף ברוטב אדום 555720.",
+ "_source": "ברקוד יוחננוף.xlsx from the owner, 2026-12-03. 065 added 2026-12-09 per the owner. 029, 038, 047, 061-064 are not on Yochananof's list and are created inactive.",
  "codes": {
   "001": "555362",
   "002": "555362",
@@ -57,6 +57,7 @@
   "057": "555256",
   "058": "555072",
   "059": "555089",
-  "060": "555683"
+  "060": "555683",
+  "065": "555720"
  }
 }

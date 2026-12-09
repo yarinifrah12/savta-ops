@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 const db = new PrismaClient();
 
-type CatalogRow = { sku: string; name: string; desc?: string; cat: string; sens?: string; status?: string };
+type CatalogRow = { sku: string; name: string; desc?: string; cat: string; sens?: string; status?: string; off?: boolean };
 
 async function main() {
   const rows: CatalogRow[] = JSON.parse(readFileSync(join(__dirname, 'data', 'catalog.json'), 'utf8'));
@@ -26,6 +26,8 @@ async function main() {
         sensitivity: r.sens || 'בינוני',
         photo,
         sort: i,
+        // owner 2026-12-09: dishes missing from Yochananof's list start hidden; the catalog toggle decides after that
+        active: !r.off,
       },
     });
   }
