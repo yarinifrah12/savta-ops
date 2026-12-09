@@ -9,6 +9,7 @@ export default function AdminNav({ isAdmin }: { isAdmin: boolean }) {
     ['/admin/production', 'דוח ייצור'],
     ['/admin/stickers', 'מדבקות ייצור'],
     ['/check', 'בדיקת יציאה'],
+    ['/', 'תצוגת החנות'],
     ...(isAdmin
       ? ([
           ['/admin/customers', 'לקוחות'],
@@ -20,7 +21,7 @@ export default function AdminNav({ isAdmin }: { isAdmin: boolean }) {
   return (
     <nav className="adm-nav no-print" aria-label="ניהול">
       {items.map(([href, label]) => (
-        <Link key={href} href={href} aria-current={(href === '/admin' ? path === href || path.startsWith('/admin/orders') : path.startsWith(href)) ? 'page' : undefined}>
+        <Link key={href} href={href} aria-current={(href === '/' ? false : href === '/admin' ? path === href || path.startsWith('/admin/orders') : path.startsWith(href)) ? 'page' : undefined}>
           {label}
         </Link>
       ))}

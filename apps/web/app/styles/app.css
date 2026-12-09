@@ -58,3 +58,6 @@
 
 .invite-box { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .invite-box input { min-width: 0; width: 22ch; font-size: 13px; }
+
+/* guest catalog: link-styled buttons */
+a.addpill, a.btn-ghost, a.btn, a.gate-btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }

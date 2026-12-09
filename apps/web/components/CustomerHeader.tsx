@@ -17,6 +17,7 @@ export default function CustomerHeader(props: {
   q?: string;
   onQ?: (q: string) => void;
   onCart?: () => void;
+  guest?: { staff: boolean };
 }) {
   initCart(props.userId);
   const c = useCart();
@@ -47,6 +48,12 @@ export default function CustomerHeader(props: {
           <small>— אוכל ביתי לעסקים —</small>
         </Link>
         <div className="tb-side end">
+          {props.guest ? (
+            <Link className="btn-ghost sm" href={props.guest.staff ? '/admin' : '/login'} data-testid="header-login">
+              {props.guest.staff ? 'לניהול' : 'כניסה'}
+            </Link>
+          ) : (
+          <>
           <div className="acct">
             <button className="tb-ico" aria-expanded={acct} aria-haspopup="true" aria-label="החשבון שלי" onClick={() => setAcct(!acct)}>
               <Svg html={ICON.user} />
@@ -76,6 +83,8 @@ export default function CustomerHeader(props: {
               <Svg html={ICON.bag} />
               {n > 0 && <span className="badge">{n}</span>}
             </Link>
+          )}
+          </>
           )}
         </div>
       </div>

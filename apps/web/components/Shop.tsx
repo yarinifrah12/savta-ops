@@ -48,7 +48,7 @@ export function Stepper({ id, q, sm, label }: { id: string; q: number; sm?: bool
   );
 }
 
-function ProductCard({ p, q, fav, onFav, blocked }: { p: ShopProduct; q: number; fav: boolean; onFav: () => void; blocked: boolean }) {
+function ProductCard({ p, q, fav, onFav, blocked, guest }: { p: ShopProduct; q: number; fav: boolean; onFav: () => void; blocked: boolean; guest?: boolean }) {
   const [bg, ink] = CAT_STYLE[p.category] || CAT_STYLE['ללא קטגוריה'];
   const isBlocked = blocked && !q;
   return (
@@ -56,9 +56,11 @@ function ProductCard({ p, q, fav, onFav, blocked }: { p: ShopProduct; q: number;
       <div className={`pimg ${p.photo ? 'has' : 'ph'}`}>
         {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" decoding="async" /> : null}
         {p.sensitivity === 'גבוהה' && <span className="ribbon">רגישות גבוהה</span>}
-        <button className="fav" aria-pressed={fav} aria-label={fav ? 'הסרה מהמועדפים' : 'הוספה למועדפים'} onClick={onFav}>
-          <Svg html={ICON.heart(fav)} />
-        </button>
+        {!guest && (
+          <button className="fav" aria-pressed={fav} aria-label={fav ? 'הסרה מהמועדפים' : 'הוספה למועדפים'} onClick={onFav}>
+            <Svg html={ICON.heart(fav)} />
+          </button>
+        )}
       </div>
       <div className="pbody">
         <span className="psku">
@@ -71,7 +73,11 @@ function ProductCard({ p, q, fav, onFav, blocked }: { p: ShopProduct; q: number;
         <div className="pprice">
           <span>קרטון · 4 חמגשיות · כ־8 ק״ג</span>
         </div>
-        {isBlocked ? (
+        {guest ? (
+          <Link className="addpill" href="/login" data-testid="login-to-order" aria-label={`כניסה כדי להזמין ${p.name}`}>
+            כניסה להזמנה
+          </Link>
+        ) : isBlocked ? (
           <p className="blocked-note">לא מסופק ביום ראשון</p>
         ) : q ? (
           <Stepper id={p.id} q={q} label={p.name} />
@@ -92,6 +98,8 @@ export default function Shop(props: {
   products: ShopProduct[];
   favs: string[];
   recent: string[];
+  /** not signed in as a customer: catalog only, no cart. staff = signed in as staff/admin (preview). */
+  guest?: { staff: boolean };
 }) {
   const router = useRouter();
   const sp = useSearchParams();
@@ -130,7 +138,7 @@ export default function Shop(props: {
     start(() => toggleFavorite(p.id, on));
   };
   const card = (p: ShopProduct) => (
-    <ProductCard key={p.id} p={p} q={c.lines[p.id] || 0} fav={favs.has(p.id)} onFav={() => onFav(p)} blocked={blocked(p)} />
+    <ProductCard key={p.id} p={p} q={c.lines[p.id] || 0} fav={favs.has(p.id)} onFav={() => onFav(p)} blocked={blocked(p)} guest={!!props.guest} />
   );
 
   const term = q.trim();
@@ -143,6 +151,7 @@ export default function Shop(props: {
   return (
     <>
       <CustomerHeader
+        guest={props.guest}
         userId={props.userId}
         customerName={props.customerName}
         active="shop"
@@ -154,7 +163,19 @@ export default function Shop(props: {
         onCart={() => setDrawer(true)}
       />
       <main id="main">
-        {c.delivery ? (
+        {props.guest ? (
+          <section className="gate" aria-labelledby="gt">
+            <div className="gate-in">
+              <div>
+                <h2 id="gt">{props.guest.staff ? 'תצוגת החנות, כמו שלקוח רואה' : 'הזמנות לעסקים בלבד'}</h2>
+                <p>{props.guest.staff ? 'את/ה מחובר/ת כצוות, לכן אי אפשר להוסיף לעגלה מכאן.' : 'כדי להזמין צריך להתחבר. עסק שעוד אין לו חשבון? נשמח לפתוח לכם.'}</p>
+              </div>
+              <Link className="gate-btn" href={props.guest.staff ? '/admin' : '/login'}>
+                {props.guest.staff ? 'חזרה לניהול' : 'כניסה'}
+              </Link>
+            </div>
+          </section>
+        ) : c.delivery ? (
           <section className="gate set" aria-label="פרטי אספקה">
             <div className="gate-in">
               <div>
@@ -241,7 +262,7 @@ export default function Shop(props: {
         )}
       </main>
 
-      {n > 0 && !drawer && (
+      {!props.guest && n > 0 && !drawer && (
         <div className="orderbar">
           <div className="info">
             <b>{mathLabel(n)}</b>
@@ -253,7 +274,7 @@ export default function Shop(props: {
         </div>
       )}
 
-      {drawer && (
+      {!props.guest && drawer && (
         <>
           <div className="scrim" onClick={() => setDrawer(false)} />
           <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby="dh">
