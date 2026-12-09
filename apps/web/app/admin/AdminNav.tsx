@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 export default function AdminNav({ isAdmin }: { isAdmin: boolean }) {
   const path = usePathname();
   const items: [string, string][] = [
+    ['/admin/dashboard', 'מרכז שליטה'],
     ['/admin', 'הזמנות'],
     ['/admin/production', 'דוח ייצור'],
     ['/check', 'בדיקת יציאה'],

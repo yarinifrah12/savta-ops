@@ -228,7 +228,7 @@ export async function requireChecker(): Promise<SessionUser> {
   return u;
 }
 
-export const homeOf = (role: Role) => (role === 'CUSTOMER' ? '/' : role === 'CHECKER' ? '/check' : '/admin');
+export const homeOf = (role: Role) => (role === 'CUSTOMER' ? '/' : role === 'CHECKER' ? '/check' : '/admin/dashboard');
 
 /** The public address of this app, for activation links. */
 export async function baseUrl(): Promise<string> {
