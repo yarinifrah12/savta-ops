@@ -10,7 +10,7 @@ export default async function CheckList({ searchParams }: { searchParams: Promis
   const orders = day
     ? await db.order.findMany({
         where: { deliveryDate: new Date(`${day}T00:00:00Z`), status: { in: ['IN_PRODUCTION', 'READY_TO_SHIP', 'IN_TRANSIT'] } },
-        include: { site: true, customer: true, lines: true },
+        include: { site: true, customer: true, lines: { include: { product: { select: { sku: true, name: true } } } } },
         orderBy: [{ site: { name: 'asc' } }],
       })
     : [];
@@ -33,6 +33,52 @@ export default async function CheckList({ searchParams }: { searchParams: Promis
         </div>
         <button className="btn-ghost sm">הצגה</button>
       </form>
+      {orders.length > 0 && (
+        <details className="card-box" style={{ marginBottom: 14 }}>
+          <summary>
+            <b>
+              סיכום היום לפי מנה: {orders.reduce((s, o) => s + o.lines.reduce((t, l) => t + l.cartons, 0), 0)} קרטונים ·{' '}
+              {orders.reduce((s, o) => s + o.lines.reduce((t, l) => t + l.cartons, 0), 0) * 4} CPET
+            </b>
+          </summary>
+          <table className="adm-table" style={{ marginTop: 10 }}>
+            <thead>
+              <tr>
+                <th>מנה</th>
+                <th>קרטונים</th>
+                <th>CPET</th>
+                <th>נבדקו</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ...orders
+                  .flatMap((o) => o.lines)
+                  .reduce((m, l) => {
+                    const r = m.get(l.product.sku) || { sku: l.product.sku, name: l.product.name, cartons: 0, checked: 0 };
+                    r.cartons += l.cartons;
+                    r.checked += l.checkedCartons;
+                    return m.set(l.product.sku, r);
+                  }, new Map<string, { sku: string; name: string; cartons: number; checked: number }>())
+                  .values(),
+              ]
+                .sort((a, b) => a.sku.localeCompare(b.sku))
+                .map((r) => (
+                  <tr key={r.sku}>
+                    <td>
+                      <small className="muted">{r.sku}</small> {r.name}
+                    </td>
+                    <td>{r.cartons}</td>
+                    <td>{r.cartons * 4}</td>
+                    <td>
+                      {r.checked}/{r.cartons}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </details>
+      )}
       {orders.length === 0 ? (
         <p className="empty-state">אין הזמנות לבדיקה ביום הזה.</p>
       ) : (
@@ -41,6 +87,8 @@ export default async function CheckList({ searchParams }: { searchParams: Promis
             <tr>
               <th>הזמנה</th>
               <th>כתובת</th>
+              <th>קרטונים</th>
+              <th>CPET</th>
               <th>נבדקו</th>
               <th>מצב</th>
             </tr>
@@ -59,6 +107,8 @@ export default async function CheckList({ searchParams }: { searchParams: Promis
                     <br />
                     <small className="muted">{o.customer.name}</small>
                   </td>
+                  <td>{total}</td>
+                  <td>{total * 4}</td>
                   <td>
                     {done}/{total}
                   </td>

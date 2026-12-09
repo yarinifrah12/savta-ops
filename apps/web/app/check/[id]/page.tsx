@@ -44,6 +44,25 @@ export default async function CheckOrder({ params, searchParams }: { params: Pro
           {msg[0]}
         </p>
       )}
+      <div className="kpis" style={{ marginBottom: 14 }}>
+        <div className="kpi">
+          <span>קרטונים בהזמנה</span>
+          <b>{total}</b>
+          <small>{o.lines.length} מנות</small>
+        </div>
+        <div className="kpi">
+          <span>CPET בהזמנה</span>
+          <b>{total * 4}</b>
+          <small>4 CPET בכל קרטון</small>
+        </div>
+        <div className={`kpi${done < total ? ' attn' : ''}`}>
+          <span>נבדקו</span>
+          <b>
+            {done}/{total}
+          </b>
+          <small>{done < total ? `חסרים ${total - done} קרטונים` : 'הכול נבדק'}</small>
+        </div>
+      </div>
       {editable && (
         <form action={scanCode} className="card-box inline-form" style={{ marginBottom: 14 }}>
           <input type="hidden" name="orderId" value={o.id} />
@@ -58,6 +77,8 @@ export default async function CheckOrder({ params, searchParams }: { params: Pro
         <thead>
           <tr>
             <th>מנה</th>
+            <th>קרטונים</th>
+            <th>CPET</th>
             <th>נבדקו</th>
             <th>סימון</th>
           </tr>
@@ -69,6 +90,12 @@ export default async function CheckOrder({ params, searchParams }: { params: Pro
               <tr key={l.id} className={full ? 'chk-done' : ''}>
                 <td>
                   <small className="muted">{l.product.sku}</small> {l.product.name}
+                </td>
+                <td>
+                  <b className="chk-big">{l.cartons}</b>
+                </td>
+                <td>
+                  <b className="chk-big">{l.cartons * 4}</b>
                 </td>
                 <td>
                   <b>
@@ -97,7 +124,7 @@ export default async function CheckOrder({ params, searchParams }: { params: Pro
       </table>
       <p>
         <b>
-          סה״כ נבדקו {done} מתוך {total} קרטונים
+          סה״כ נבדקו {done} מתוך {total} קרטונים ({total * 4} CPET)
         </b>
       </p>
       {o.status === 'READY_TO_SHIP' && (

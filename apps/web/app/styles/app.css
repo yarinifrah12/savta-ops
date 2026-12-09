@@ -62,3 +62,4 @@
 /* guest catalog: link-styled buttons */
 a.addpill, a.btn-ghost, a.btn, a.gate-btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 
+.chk-big { font-size: 22px; }
