@@ -4,10 +4,10 @@ import { db } from '@/lib/db';
 import InviteLink from '@/components/InviteLink';
 import { addSite, addUser, toggleCustomerCodes, toggleSite, toggleUser } from '@/app/actions/admin';
 
-export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string }> }) {
+export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string; invite?: string }> }) {
   await requireStaff(true);
   const { id } = await params;
-  const { e } = await searchParams;
+  const { e, invite } = await searchParams;
   const c = await db.customer.findUnique({ where: { id }, include: { sites: { orderBy: { name: 'asc' } }, users: { orderBy: { name: 'asc' } } } });
   if (!c) notFound();
   return (
@@ -22,7 +22,9 @@ export default async function CustomerPage({ params, searchParams }: { params: P
       </form>
       <section className="stack">
         <h2>משתמשים שיכולים להזמין</h2>
-        <p className="muted">אחרי הוספת משתמש: "קישור הפעלה" ושולחים לו אותו. המשתמש בוחר סיסמה בעצמו. אף אחד אחר לא רואה אותה.</p>
+        <p className="muted">כשמוסיפים משתמש, נשלח אליו מייל עם קישור לבחירת סיסמה. המשתמש בוחר אותה בעצמו, ואף אחד אחר לא רואה אותה.</p>
+        {invite === 'sent' && <p className="form-msg" role="status">המשתמש נוסף, ונשלח אליו מייל עם קישור לבחירת סיסמה.</p>}
+        {invite === 'nomail' && <p className="form-msg err" role="status">המשתמש נוסף, אבל המייל לא נשלח. אפשר ללחוץ "שליחת הזמנה שוב" ולשלוח את הקישור ידנית.</p>}
         {e === 'exists' && <p className="form-msg err">המייל הזה כבר רשום במערכת.</p>}
         <table className="adm-table">
           <tbody>

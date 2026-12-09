@@ -237,3 +237,25 @@ export async function baseUrl(): Promise<string> {
   const h = await headers();
   return `${h.get('x-forwarded-proto') || 'http'}://${h.get('host')}`;
 }
+
+/**
+ * Creates a fresh activation link and emails it to the user. The link is also returned, so the admin can
+ * copy it or send it by WhatsApp when mail is not set up or the message did not arrive.
+ */
+export async function sendInvite(userId: string, reset = false): Promise<{ link: string; mailed: boolean }> {
+  const u = await db.user.findUniqueOrThrow({ where: { id: userId } });
+  const link = `${await baseUrl()}/activate?t=${await issueInvite(u.id)}`;
+  const subject = reset ? 'איפוס סיסמה לסבתא מסעודי' : 'הוזמנת להזמין מסבתא מסעודי';
+  const text = [
+    `שלום ${u.name},`,
+    reset ? 'לבחירת סיסמה חדשה:' : 'נפתח לך חשבון להזמנות בסבתא מסעודי. שם המשתמש שלך הוא כתובת המייל הזו. לבחירת סיסמה:',
+    link,
+    'הקישור תקף ל־7 ימים ולשימוש אחד. אם לא ציפית להודעה הזו, אפשר להתעלם ממנה.',
+  ].join('\n\n');
+  try {
+    await sendMail(u.email, subject, text);
+    return { link, mailed: true };
+  } catch {
+    return { link, mailed: false };
+  }
+}

@@ -3,14 +3,16 @@ import { db } from '@/lib/db';
 import InviteLink from '@/components/InviteLink';
 import { addUser, toggleUser } from '@/app/actions/admin';
 
-export default async function Staff({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
+export default async function Staff({ searchParams }: { searchParams: Promise<{ e?: string; invite?: string }> }) {
   const me = await requireStaff(true);
-  const { e } = await searchParams;
+  const { e, invite } = await searchParams;
   const list = await db.user.findMany({ where: { role: { in: ['STAFF', 'ADMIN', 'CHECKER'] } }, orderBy: { name: 'asc' } });
   return (
     <>
       <h1>צוות</h1>
-      <p className="muted">"צוות" רואה הזמנות ודוח ייצור. "מנהל" גם מנהל לקוחות, קטלוג וצוות. "בודק יציאה" רואה רק את מסך בדיקת היציאה. אחרי הוספה: "קישור הפעלה" ושולחים אותו לעובד.</p>
+      <p className="muted">"צוות" רואה הזמנות ודוח ייצור. "מנהל" גם מנהל לקוחות, קטלוג וצוות. "בודק יציאה" רואה רק את מסך בדיקת היציאה. בהוספה נשלח לעובד מייל לבחירת סיסמה.</p>
+        {invite === 'sent' && <p className="form-msg" role="status">המשתמש נוסף, ונשלח אליו מייל עם קישור לבחירת סיסמה.</p>}
+        {invite === 'nomail' && <p className="form-msg err" role="status">המשתמש נוסף, אבל המייל לא נשלח. אפשר ללחוץ "שליחת הזמנה שוב" ולשלוח את הקישור ידנית.</p>}
       {e === 'exists' && <p className="form-msg err">המייל הזה כבר רשום במערכת.</p>}
       <table className="adm-table">
         <tbody>

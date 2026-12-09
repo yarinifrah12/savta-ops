@@ -58,7 +58,16 @@ async function main() {
         data: { inviteHash: createHash('sha256').update(token).digest('hex'), inviteExpires: new Date(Date.now() + 7 * 24 * 3600_000) },
       });
       const base = (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000').replace(/\/$/, '');
-      console.log(`ADMIN ACTIVATION LINK (7 days, one use): ${base}/activate?t=${token}`);
+      const link = `${base}/activate?t=${token}`;
+      console.log(`ADMIN ACTIVATION LINK (7 days, one use): ${link}`);
+      if (process.env.RESEND_API_KEY && process.env.MAIL_FROM) {
+        const r = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from: process.env.MAIL_FROM, to: [adminEmail], subject: 'הפעלת חשבון המנהל בסבתא מסעודי', text: `לבחירת סיסמה:\n\n${link}\n\nהקישור תקף ל־7 ימים ולשימוש אחד.` }),
+        }).catch(() => null);
+        console.log(r?.ok ? 'admin activation email sent' : 'admin activation email NOT sent (use the link above)');
+      }
     }
   }
 
