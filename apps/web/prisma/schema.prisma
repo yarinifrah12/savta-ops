@@ -13,6 +13,7 @@ enum Role {
   CUSTOMER
   STAFF
   ADMIN
+  CHECKER // dispatch checker: may only use the exit-check screen
 }
 
 model Customer {
@@ -122,6 +123,11 @@ model Order {
   status         String      @default("PENDING_APPROVAL")
   cancelRequested DateTime?
   cancelReason   String?
+  // closing (owner, 2026-12-09): numbers issued in the factory's own accounting system, typed in by staff
+  invoiceNo      String?
+  dnNumbers      String?
+  closedAt       DateTime?
+  closedById     String?
   createdById    String
   createdBy      User        @relation("createdBy", fields: [createdById], references: [id])
   createdAt      DateTime    @default(now())
@@ -140,6 +146,8 @@ model OrderLine {
   productId String
   product   Product @relation(fields: [productId], references: [id])
   cartons   Int
+  // cartons the checker confirmed leaving the factory (tick or barcode scan)
+  checkedCartons Int @default(0)
 
   @@unique([orderId, productId])
 }

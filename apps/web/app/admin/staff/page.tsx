@@ -5,7 +5,7 @@ import { addUser, toggleUser } from '@/app/actions/admin';
 export default async function Staff({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
   const me = await requireStaff(true);
   const { e } = await searchParams;
-  const list = await db.user.findMany({ where: { role: { in: ['STAFF', 'ADMIN'] } }, orderBy: { name: 'asc' } });
+  const list = await db.user.findMany({ where: { role: { in: ['STAFF', 'ADMIN', 'CHECKER'] } }, orderBy: { name: 'asc' } });
   return (
     <>
       <h1>צוות</h1>
@@ -19,7 +19,7 @@ export default async function Staff({ searchParams }: { searchParams: Promise<{ 
               <td dir="ltr" style={{ textAlign: 'right' }}>
                 {u.email}
               </td>
-              <td>{u.role === 'ADMIN' ? 'מנהל' : 'צוות'}</td>
+              <td>{u.role === 'ADMIN' ? 'מנהל' : u.role === 'CHECKER' ? 'בודק יציאה' : 'צוות'}</td>
               <td>{u.active ? 'פעיל' : 'מושבת'}</td>
               <td>
                 {u.id !== me.id && (
@@ -47,6 +47,7 @@ export default async function Staff({ searchParams }: { searchParams: Promise<{ 
           <select id="sr" name="role" defaultValue="STAFF">
             <option value="STAFF">צוות</option>
             <option value="ADMIN">מנהל</option>
+            <option value="CHECKER">בודק יציאה (רק מסך בדיקת יציאה)</option>
           </select>
         </div>
         <button className="btn">הוספה</button>

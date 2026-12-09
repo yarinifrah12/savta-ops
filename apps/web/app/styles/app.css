@@ -51,3 +51,7 @@
 .stk-bcn { font-size: 5.5cqh; line-height: 1.2; margin-top: 0.8cqh; position: relative; background: #fff; padding: 0 1mm; direction: ltr; letter-spacing: 0.02em; }
 .stk-foot:has(.stk-bcw) .stk-date { font-size: 10cqh; flex: none; }
 .stk-date { font-weight: 700; font-size: 12cqh; text-align: center; line-height: 1.1; }
+
+/* Exit check: big touch targets for a tablet at the loading dock. */
+.chk-table .btn, .chk-table .btn-ghost { min-height: 44px; min-width: 44px; }
+.chk-table tr.chk-done td { background: #eef6ea; }

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
 import { fmtDate, isoOf, nextStatus, orderNo, STATUS_HE } from '@/lib/orders';
-import { orderAction } from '@/app/actions/admin';
+import { closeOrder, orderAction } from '@/app/actions/admin';
 
 const ACT_HE: Record<string, string> = {
   created: 'ההזמנה נשלחה',
@@ -11,12 +11,15 @@ const ACT_HE: Record<string, string> = {
   cancel_requested: 'הלקוח ביקש ביטול',
   cancel_ok: 'הביטול אושר',
   cancel_no: 'בקשת הביטול נדחתה',
+  checked: 'בדיקת יציאה הושלמה',
+  closed: 'התהליך נסגר',
 };
 const fmtTime = (d: Date) =>
   new Intl.DateTimeFormat('he-IL', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Jerusalem' }).format(d);
 
-export default async function AdminOrder({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminOrder({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string }> }) {
   const { id } = await params;
+  const { e } = await searchParams;
   const o = await db.order.findUnique({
     where: { id },
     include: {
@@ -40,7 +43,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
     <>
       <div className="adm-bar">
         <h1>הזמנה {orderNo(o.number)}</h1>
-        <span className="status">{STATUS_HE[o.status]}</span>
+        <span className="status">{o.closedAt ? 'נסגרה' : STATUS_HE[o.status]}</span>
         <Link className="btn-ghost sm" href={`/admin?d=${isoOf(o.deliveryDate)}`}>
           להזמנות היום
         </Link>
@@ -64,7 +67,11 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
         </form>
       )}
       <div className="inline-form" style={{ margin: '12px 0 20px' }}>
-        {nx && !o.cancelRequested && (
+        {o.status === 'READY_TO_SHIP' && o.lines.some((l) => l.checkedCartons < l.cartons) ? (
+          <Link className="btn" href={`/check/${o.id}`}>
+            לבדיקת יציאה ({o.lines.reduce((s, l) => s + l.checkedCartons, 0)}/{c})
+          </Link>
+        ) : nx && !o.cancelRequested && (
           <form action={orderAction}>
             {hidden}
             <button className="btn" name="act" value="advance" data-testid="approve-order">
@@ -85,6 +92,33 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
           </form>
         )}
       </div>
+      {o.closedAt ? (
+        <div className="card-box" style={{ marginBottom: 14 }}>
+          <dl className="kv">
+            <dt>מספר חשבונית</dt>
+            <dd dir="ltr" style={{ textAlign: 'right' }}>{o.invoiceNo}</dd>
+            <dt>תעודות משלוח</dt>
+            <dd dir="ltr" style={{ textAlign: 'right' }}>{o.dnNumbers}</dd>
+          </dl>
+        </div>
+      ) : (
+        ['IN_TRANSIT', 'DELIVERED'].includes(o.status) && (
+          <form action={closeOrder} className="card-box inline-form" style={{ marginBottom: 14 }}>
+            {hidden}
+            <strong>סגירת התהליך</strong>
+            <div className="fld">
+              <label htmlFor="inv">מספר חשבונית</label>
+              <input id="inv" name="invoiceNo" required maxLength={30} dir="ltr" />
+            </div>
+            <div className="fld">
+              <label htmlFor="dns">מספרי תעודות משלוח</label>
+              <input id="dns" name="dnNumbers" required maxLength={200} dir="ltr" placeholder="למשל 5012, 5013" />
+            </div>
+            <button className="btn" data-testid="close-order">סגירה</button>
+            {e === 'close' && <p className="form-msg err">צריך למלא מספר חשבונית ולפחות מספר תעודת משלוח אחד.</p>}
+          </form>
+        )
+      )}
       <div className="card-box">
         <dl className="kv">
           <dt>לקוח</dt>
@@ -119,6 +153,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
             <th>קרטונים</th>
             <th>חמגשיות</th>
             <th>כ־ק״ג</th>
+            <th>נבדקו ביציאה</th>
           </tr>
         </thead>
         <tbody>
@@ -129,6 +164,9 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
               <td>{l.cartons}</td>
               <td>{l.cartons * 4}</td>
               <td>{(l.cartons * 4 * Number(l.product.trayKg)).toLocaleString('he-IL')}</td>
+              <td>
+                {l.checkedCartons}/{l.cartons}
+              </td>
             </tr>
           ))}
           <tr>
@@ -144,6 +182,11 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
             </td>
             <td>
               <b>{o.lines.reduce((s, l) => s + l.cartons * 4 * Number(l.product.trayKg), 0).toLocaleString('he-IL')}</b>
+            </td>
+            <td>
+              <b>
+                {o.lines.reduce((s, l) => s + l.checkedCartons, 0)}/{c}
+              </b>
             </td>
           </tr>
         </tbody>

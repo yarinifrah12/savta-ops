@@ -25,6 +25,11 @@ export async function orderAction(form: FormData) {
   if (act === 'advance') {
     const nx = nextStatus(o.status);
     if (!nx || o.cancelRequested) redirect(back(form, `/admin/orders/${orderId}`));
+    // leaving the factory needs the exit check: every carton ticked or scanned by a checker
+    if (o.status === 'READY_TO_SHIP') {
+      const open = await db.orderLine.count({ where: { orderId, checkedCartons: { lt: db.orderLine.fields.cartons } } });
+      if (open) redirect(back(form, `/admin/orders/${orderId}`));
+    }
     status = nx;
   } else if (act === 'reject') {
     if (o.status !== 'PENDING_APPROVAL') redirect(back(form, `/admin/orders/${orderId}`));
@@ -91,7 +96,7 @@ export async function addUser(form: FormData) {
   const u = await requireStaff(true);
   const p = userSchema.parse({ email: form.get('email'), name: form.get('name'), phone: form.get('phone') || undefined });
   const customerId = form.get('customerId') ? id.parse(form.get('customerId')) : null;
-  const role = customerId ? 'CUSTOMER' : z.enum(['STAFF', 'ADMIN']).parse(form.get('role'));
+  const role = customerId ? 'CUSTOMER' : z.enum(['STAFF', 'ADMIN', 'CHECKER']).parse(form.get('role'));
   const email = normEmail(p.email);
   const exists = await db.user.findUnique({ where: { email } });
   const to = customerId ? `/admin/customers/${customerId}` : '/admin/staff';
@@ -153,4 +158,31 @@ export async function toggleCustomerCodes(form: FormData) {
   await db.customer.update({ where: { id: c.id }, data: { yochananofCodes: !c.yochananofCodes } });
   await audit('customer.yochananof_codes', u.id, c.id, String(!c.yochananofCodes));
   revalidatePath(`/admin/customers/${c.id}`);
+}
+
+const closeSchema = z.object({
+  orderId: id,
+  invoiceNo: z.string().trim().min(1).max(30),
+  dnNumbers: z.string().trim().min(1).max(200),
+});
+/** Closes a delivered order with the invoice number and delivery note number(s) issued in the factory's accounting system. */
+export async function closeOrder(form: FormData) {
+  const u = await requireStaff();
+  const p = closeSchema.safeParse({ orderId: form.get('orderId'), invoiceNo: form.get('invoiceNo'), dnNumbers: form.get('dnNumbers') });
+  const orderId = String(form.get('orderId') || '');
+  if (!p.success) redirect(`/admin/orders/${encodeURIComponent(orderId)}?e=close`);
+  const o = await db.order.findUnique({ where: { id: p.data.orderId } });
+  if (!o) redirect('/admin');
+  if (o.closedAt || !['IN_TRANSIT', 'DELIVERED'].includes(o.status)) redirect(`/admin/orders/${o.id}`);
+  const dn = p.data.dnNumbers.split(/[,\s]+/).filter(Boolean).join(', ');
+  const r = await db.order.updateMany({
+    where: { id: o.id, closedAt: null },
+    data: { status: 'DELIVERED', invoiceNo: p.data.invoiceNo, dnNumbers: dn, closedAt: new Date(), closedById: u.id },
+  });
+  if (r.count) {
+    await db.orderEvent.create({ data: { orderId: o.id, actorId: u.id, action: 'closed', detail: `חשבונית ${p.data.invoiceNo} · ת״מ ${dn}` } });
+    await audit('order.close', u.id, o.id, `${p.data.invoiceNo} / ${dn}`);
+  }
+  revalidatePath('/admin', 'layout');
+  redirect(`/admin/orders/${o.id}`);
 }

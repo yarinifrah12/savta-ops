@@ -1,6 +1,6 @@
 'use server';
 import { redirect } from 'next/navigation';
-import { logout, requestCode, verifyCode } from '@/lib/auth';
+import { logout, requestCode, verifyCode, homeOf } from '@/lib/auth';
 
 export type LoginState = { step: 'email' | 'code'; email: string; error?: string; info?: string };
 
@@ -17,7 +17,7 @@ export async function loginAction(prev: LoginState, form: FormData): Promise<Log
   }
   const r = await verifyCode(email, String(form.get('code') || ''));
   if (!r.ok) return { step: 'code', email, error: r.error };
-  redirect(r.role === 'CUSTOMER' ? '/' : '/admin');
+  redirect(homeOf(r.role!));
 }
 
 export async function logoutAction() {

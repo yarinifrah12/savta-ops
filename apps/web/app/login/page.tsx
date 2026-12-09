@@ -1,12 +1,12 @@
 import { redirect } from 'next/navigation';
-import { currentUser } from '@/lib/auth';
+import { currentUser, homeOf } from '@/lib/auth';
 import LoginForm from './LoginForm';
 
 export const dynamic = 'force-dynamic';
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
   const u = await currentUser();
-  if (u) redirect(u.role === 'CUSTOMER' ? '/' : '/admin');
+  if (u) redirect(homeOf(u.role));
   const { e } = await searchParams;
   return (
     <>

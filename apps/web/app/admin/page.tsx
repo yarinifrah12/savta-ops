@@ -100,11 +100,15 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                     </td>
                     <td>{o.lines.reduce((s, l) => s + l.cartons, 0)}</td>
                     <td>
-                      {STATUS_HE[o.status]}
+                      {o.closedAt ? 'נסגרה' : STATUS_HE[o.status]}
                       {o.cancelRequested && o.status !== 'CANCELLED' ? <div className="muted">בקשת ביטול</div> : null}
                     </td>
                     <td>
-                      {nx && !o.cancelRequested && (
+                      {o.status === 'READY_TO_SHIP' && o.lines.some((l) => l.checkedCartons < l.cartons) ? (
+                        <Link className="btn-ghost sm" href={`/check/${o.id}`}>
+                          לבדיקת יציאה
+                        </Link>
+                      ) : nx && !o.cancelRequested && (
                         <form action={orderAction}>
                           <input type="hidden" name="orderId" value={o.id} />
                           <input type="hidden" name="back" value={back} />

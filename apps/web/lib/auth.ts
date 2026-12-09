@@ -17,8 +17,8 @@ import { sendMail } from './mail';
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_TRIES = 5;
 const COOKIE = isProd ? '__Host-sm_session' : 'sm_session';
-const IDLE_MS = { CUSTOMER: 12 * 3600_000, STAFF: 60 * 60_000, ADMIN: 60 * 60_000 } as const;
-const LIFETIME_MS = { CUSTOMER: 30 * 24 * 3600_000, STAFF: 12 * 3600_000, ADMIN: 12 * 3600_000 } as const;
+const IDLE_MS = { CUSTOMER: 12 * 3600_000, STAFF: 60 * 60_000, ADMIN: 60 * 60_000, CHECKER: 60 * 60_000 } as const;
+const LIFETIME_MS = { CUSTOMER: 30 * 24 * 3600_000, STAFF: 12 * 3600_000, ADMIN: 12 * 3600_000, CHECKER: 12 * 3600_000 } as const;
 
 const hmac = (v: string) => createHmac('sha256', authSecret()).update(v).digest('hex');
 const sha = (v: string) => createHash('sha256').update(v).digest('hex');
@@ -129,7 +129,7 @@ export async function logout() {
 export async function requireCustomer(): Promise<SessionUser & { customerId: string }> {
   const u = await currentUser();
   if (!u) redirect('/login');
-  if (u.role !== 'CUSTOMER') redirect('/admin');
+  if (u.role !== 'CUSTOMER') redirect(homeOf(u.role));
   if (!u.customerId) redirect('/login?e=nocustomer');
   return u as SessionUser & { customerId: string };
 }
@@ -137,6 +137,16 @@ export async function requireCustomer(): Promise<SessionUser & { customerId: str
 export async function requireStaff(adminOnly = false): Promise<SessionUser> {
   const u = await currentUser();
   if (!u) redirect('/login');
-  if (u.role === 'CUSTOMER' || (adminOnly && u.role !== 'ADMIN')) redirect('/');
+  if (u.role === 'CUSTOMER' || u.role === 'CHECKER' || (adminOnly && u.role !== 'ADMIN')) redirect(homeOf(u.role));
   return u;
 }
+
+/** The exit-check screen: checkers, staff and admins. */
+export async function requireChecker(): Promise<SessionUser> {
+  const u = await currentUser();
+  if (!u) redirect('/login');
+  if (u.role === 'CUSTOMER') redirect('/');
+  return u;
+}
+
+export const homeOf = (role: Role) => (role === 'CUSTOMER' ? '/' : role === 'CHECKER' ? '/check' : '/admin');

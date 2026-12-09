@@ -8,6 +8,7 @@ export default function AdminNav({ isAdmin }: { isAdmin: boolean }) {
     ['/admin', 'הזמנות'],
     ['/admin/production', 'דוח ייצור'],
     ['/admin/stickers', 'מדבקות ייצור'],
+    ['/check', 'בדיקת יציאה'],
     ...(isAdmin
       ? ([
           ['/admin/customers', 'לקוחות'],
