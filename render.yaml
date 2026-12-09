@@ -11,7 +11,7 @@ services:
   - type: web
     name: masoudi
     runtime: node
-    plan: free            # free instances sleep when idle (first load ~1 min); paid plan for production
+    plan: starter         # owner upgraded 2026-12-09 (0.5 CPU, 512 MB): always on, no cold start
     region: frankfurt
     buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm --filter @savta/web build
     startCommand: pnpm --filter @savta/web render-start
