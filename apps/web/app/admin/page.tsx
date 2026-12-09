@@ -1,15 +1,19 @@
 import Link from 'next/link';
 import { db } from '@/lib/db';
 import { orderDays, validIso } from '@/lib/admin-q';
-import { fmtDate, nextStatus, orderNo, STATUS_HE } from '@/lib/orders';
+import { fmtDate, isoOf, nextStatus, orderNo, STATUS_HE } from '@/lib/orders';
 import { orderAction } from '@/app/actions/admin';
 
 export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
   const sp = await searchParams;
   const days = await orderDays();
   const day = validIso(sp.d) || days[0];
-  const [pending, cancels, orders] = await Promise.all([
-    db.order.count({ where: { status: 'PENDING_APPROVAL' } }),
+  const [pendingList, cancels, orders] = await Promise.all([
+    db.order.findMany({
+      where: { status: 'PENDING_APPROVAL' },
+      orderBy: [{ deliveryDate: 'asc' }, { number: 'asc' }],
+      include: { customer: true, lines: true },
+    }),
     db.order.findMany({ where: { cancelRequested: { not: null }, status: { notIn: ['CANCELLED', 'REJECTED', 'DELIVERED'] } }, include: { customer: true } }),
     day
       ? db.order.findMany({
@@ -24,8 +28,36 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
     <>
       <div className="adm-bar">
         <h1>הזמנות</h1>
-        <span className="muted">{pending} ממתינות לאישור</span>
+        <span className="muted">{pendingList.length} ממתינות לאישור</span>
       </div>
+      {pendingList.length > 0 && (
+        <section className="card-box" aria-labelledby="pd-h" style={{ marginBottom: 18 }}>
+          <h2 id="pd-h">הזמנות חדשות שממתינות לאישור ({pendingList.length})</h2>
+          <p className="muted">מכל ימי האספקה. אחרי האישור ההזמנה מופיעה ביום האספקה שלה למטה.</p>
+          <ul>
+            {pendingList.map((o) => (
+              <li key={o.id}>
+                <Link href={`/admin/orders/${o.id}`}>{orderNo(o.number)}</Link> · {o.customer.name} · אספקה {fmtDate(o.deliveryDate)} ·{' '}
+                {o.lines.reduce((t, l) => t + l.cartons, 0)} קרטונים{' '}
+                {o.cancelRequested ? (
+                  <span className="muted">בקשת ביטול</span>
+                ) : (
+                  <form action={orderAction} className="inline-form">
+                    <input type="hidden" name="orderId" value={o.id} />
+                    <input type="hidden" name="back" value={back} />
+                    <button className="btn sm" name="act" value="advance">
+                      אישור
+                    </button>
+                  </form>
+                )}{' '}
+                <Link className="btn-ghost sm" href={`/admin?d=${isoOf(o.deliveryDate)}`}>
+                  ליום האספקה
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {cancels.length > 0 && (
         <section className="card-box" aria-labelledby="cx-h" style={{ marginBottom: 18 }}>
           <h2 id="cx-h">בקשות ביטול ({cancels.length})</h2>
