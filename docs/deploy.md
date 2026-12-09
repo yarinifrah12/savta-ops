@@ -22,6 +22,8 @@ Without `RESEND_API_KEY` (and not in production) sign-in codes are written to `a
 
 ## Render (test environment)
 `render.yaml` at the repo root is a Render Blueprint: a Node web service plus a Postgres database, both in Frankfurt.
-In Render: New → Blueprint → pick this repo. Render generates `AUTH_SECRET` itself and asks for `RESEND_API_KEY`, `MAIL_FROM`, `SEED_ADMIN_EMAIL` and `SEED_ADMIN_NAME`.
+In Render: New → Blueprint → pick this repo. Render generates `AUTH_SECRET` itself and asks only for `SEED_ADMIN_EMAIL` and `SEED_ADMIN_NAME`.
+Sign-in is email + password. Nobody sets another person's password: the admin creates a user and sends a one-time activation link (7 days), and the user picks the password (scrypt-hashed, 5 wrong tries lock for 15 min).
+The first admin's activation link is printed once in the service log (`ADMIN ACTIVATION LINK`). A new one is printed only after it expires.
 Each start applies migrations and seeds the catalog and the first admin, then runs `next start` on Render's `PORT`.
 The free plans sleep when idle, and the free database expires after 30 days. Use paid plans before real customers.

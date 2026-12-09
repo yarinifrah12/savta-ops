@@ -1,5 +1,6 @@
 import { requireStaff } from '@/lib/auth';
 import { db } from '@/lib/db';
+import InviteLink from '@/components/InviteLink';
 import { addUser, toggleUser } from '@/app/actions/admin';
 
 export default async function Staff({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
@@ -9,7 +10,7 @@ export default async function Staff({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <h1>צוות</h1>
-      <p className="muted">"צוות" רואה הזמנות ודוח ייצור. "מנהל" גם מנהל לקוחות, קטלוג וצוות.</p>
+      <p className="muted">"צוות" רואה הזמנות ודוח ייצור. "מנהל" גם מנהל לקוחות, קטלוג וצוות. "בודק יציאה" רואה רק את מסך בדיקת היציאה. אחרי הוספה: "קישור הפעלה" ושולחים אותו לעובד.</p>
       {e === 'exists' && <p className="form-msg err">המייל הזה כבר רשום במערכת.</p>}
       <table className="adm-table">
         <tbody>
@@ -20,7 +21,8 @@ export default async function Staff({ searchParams }: { searchParams: Promise<{ 
                 {u.email}
               </td>
               <td>{u.role === 'ADMIN' ? 'מנהל' : u.role === 'CHECKER' ? 'בודק יציאה' : 'צוות'}</td>
-              <td>{u.active ? 'פעיל' : 'מושבת'}</td>
+              <td>{!u.active ? 'מושבת' : u.passwordHash ? 'פעיל' : 'ממתין להפעלה'}</td>
+                <td>{u.active && <InviteLink userId={u.id} hasPassword={!!u.passwordHash} />}</td>
               <td>
                 {u.id !== me.id && (
                   <form action={toggleUser}>

@@ -1,5 +1,6 @@
 import 'server-only';
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomInt, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { Role, User } from '@prisma/client';
@@ -80,7 +81,11 @@ export async function verifyCode(rawEmail: string, rawCode: string): Promise<{ o
   const user = await db.user.findUnique({ where: { email } });
   if (!user || !user.active) return bad;
   await db.loginCode.update({ where: { id: rec.id }, data: { usedAt: new Date() } });
+  await startSession(user);
+  return { ok: true, role: user.role };
+}
 
+async function startSession(user: User) {
   const token = randomBytes(32).toString('base64url');
   await db.session.create({
     data: { tokenHash: sha(token), userId: user.id, expiresAt: new Date(Date.now() + LIFETIME_MS[user.role]) },
@@ -94,7 +99,81 @@ export async function verifyCode(rawEmail: string, rawCode: string): Promise<{ o
     maxAge: Math.floor(LIFETIME_MS[user.role] / 1000),
   });
   await audit('login', user.id);
+}
+
+/* ---------- Password sign-in ----------
+ * Passwords are chosen by the user through a one-time activation link (7 days), never set or seen by an admin.
+ * Stored as scrypt with a 16-byte salt. 5 wrong tries lock the account for 15 minutes.
+ * Unknown emails get the same answer and the same work, so the form cannot reveal who is registered. */
+const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
+const INVITE_MS = 7 * 24 * 3600_000;
+const MAX_FAILS = 5;
+const LOCK_MS = 15 * 60_000;
+export const PASSWORD_MIN = 10;
+
+async function hashPassword(pw: string): Promise<string> {
+  const salt = randomBytes(16);
+  return `scrypt$${salt.toString('base64')}$${(await scrypt(pw, salt, 64)).toString('base64')}`;
+}
+async function checkPassword(pw: string, stored: string | null): Promise<boolean> {
+  const [kind, salt, hash] = (stored || 'none$AAAAAAAAAAAAAAAAAAAAAA==$').split('$');
+  const got = await scrypt(pw, Buffer.from(salt, 'base64'), 64);
+  const want = Buffer.from(hash || '', 'base64');
+  return kind === 'scrypt' && want.length === got.length && timingSafeEqual(got, want);
+}
+
+export async function passwordLogin(rawEmail: string, pw: string): Promise<{ ok: boolean; error?: string; role?: Role }> {
+  const bad = { ok: false, error: 'המייל או הסיסמה שגויים.' };
+  const email = normEmail(rawEmail);
+  if (!EMAIL_RE.test(email) || pw.length === 0 || pw.length > 200) return bad;
+  const user = await db.user.findUnique({ where: { email } });
+  if (user?.lockedUntil && user.lockedUntil > new Date()) {
+    await checkPassword(pw, null);
+    return { ok: false, error: 'יותר מדי ניסיונות. אפשר לנסות שוב בעוד רבע שעה.' };
+  }
+  const ok = await checkPassword(pw, user?.passwordHash ?? null);
+  if (!user || !user.active || !user.passwordHash || !ok) {
+    if (user) {
+      const fails = user.failedLogins + 1;
+      await db.user.update({
+        where: { id: user.id },
+        data: fails >= MAX_FAILS ? { failedLogins: 0, lockedUntil: new Date(Date.now() + LOCK_MS) } : { failedLogins: fails },
+      });
+      await audit('login.fail', user.id);
+    }
+    return bad;
+  }
+  await db.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });
+  await startSession(user);
   return { ok: true, role: user.role };
+}
+
+/** New activation link token for a user. Any earlier link stops working; the current password keeps working until replaced. */
+export async function issueInvite(userId: string): Promise<string> {
+  const token = randomBytes(32).toString('base64url');
+  await db.user.update({ where: { id: userId }, data: { inviteHash: sha(token), inviteExpires: new Date(Date.now() + INVITE_MS) } });
+  return token;
+}
+
+export async function inviteUser(token: string) {
+  if (!/^[\w-]{43}$/.test(token)) return null;
+  const u = await db.user.findUnique({ where: { inviteHash: sha(token) } });
+  return u && u.active && u.inviteExpires && u.inviteExpires > new Date() ? u : null;
+}
+
+export async function activate(token: string, pw: string): Promise<{ ok: boolean; error?: string; role?: Role }> {
+  const u = await inviteUser(token);
+  if (!u) return { ok: false, error: 'הקישור לא תקף או שפג תוקפו. צריך לבקש קישור חדש מהמנהל.' };
+  if (pw.length < PASSWORD_MIN || pw.length > 200) return { ok: false, error: `הסיסמה צריכה להיות באורך ${PASSWORD_MIN} תווים לפחות.` };
+  const r = await db.user.updateMany({
+    where: { id: u.id, inviteHash: u.inviteHash },
+    data: { passwordHash: await hashPassword(pw), inviteHash: null, inviteExpires: null, failedLogins: 0, lockedUntil: null },
+  });
+  if (!r.count) return { ok: false, error: 'הקישור כבר נוצל.' };
+  await db.session.deleteMany({ where: { userId: u.id } });
+  await audit('password.set', u.id);
+  await startSession(u);
+  return { ok: true, role: u.role };
 }
 
 export type SessionUser = User & { customer: { id: string; name: string } | null };
@@ -150,3 +229,11 @@ export async function requireChecker(): Promise<SessionUser> {
 }
 
 export const homeOf = (role: Role) => (role === 'CUSTOMER' ? '/' : role === 'CHECKER' ? '/check' : '/admin');
+
+/** The public address of this app, for activation links. */
+export async function baseUrl(): Promise<string> {
+  const env = process.env.APP_URL || process.env.RENDER_EXTERNAL_URL;
+  if (env) return env.replace(/\/$/, '');
+  const h = await headers();
+  return `${h.get('x-forwarded-proto') || 'http'}://${h.get('host')}`;
+}

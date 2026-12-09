@@ -23,7 +23,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </header>
       <main id="main" className="page flow login page-narrow">
         <h1>כניסה</h1>
-        <p className="lede">נשלח קוד חד־פעמי למייל הרשום אצלנו. אין סיסמה לזכור.</p>
+        <p className="lede">כניסה עם המייל והסיסמה שבחרתם בהפעלת החשבון.</p>
         <LoginForm notice={e === 'nocustomer' ? 'המשתמש עוד לא משויך לעסק. נא לפנות אלינו.' : undefined} />
         <p className="hint">עסק שעוד לא פתח חשבון? נשמח לשמוע מכם ולפתוח חשבון.</p>
       </main>

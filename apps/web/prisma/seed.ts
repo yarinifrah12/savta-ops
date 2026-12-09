@@ -4,6 +4,7 @@
  * everyone signs in with a one-time code sent to their email.
  */
 import { PrismaClient } from '@prisma/client';
+import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -47,6 +48,18 @@ async function main() {
       create: { email: adminEmail, name: process.env.SEED_ADMIN_NAME || 'מנהל/ת', role: 'ADMIN' },
     });
     console.log('admin ready');
+    // the first admin activates through a one-time link printed only to the server's deploy log (visible to the account owner)
+    const admin = await db.user.findUniqueOrThrow({ where: { email: adminEmail } });
+    // a new link only when there is none still valid, so restarts do not invalidate one already sent
+    if (!admin.passwordHash && !(admin.inviteExpires && admin.inviteExpires > new Date())) {
+      const token = randomBytes(32).toString('base64url');
+      await db.user.update({
+        where: { id: admin.id },
+        data: { inviteHash: createHash('sha256').update(token).digest('hex'), inviteExpires: new Date(Date.now() + 7 * 24 * 3600_000) },
+      });
+      const base = (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000').replace(/\/$/, '');
+      console.log(`ADMIN ACTIVATION LINK (7 days, one use): ${base}/activate?t=${token}`);
+    }
   }
 
   if (process.env.NODE_ENV !== 'production' && process.env.SEED_DEMO === '1') {

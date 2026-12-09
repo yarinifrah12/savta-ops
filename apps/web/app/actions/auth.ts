@@ -1,22 +1,22 @@
 'use server';
 import { redirect } from 'next/navigation';
-import { logout, requestCode, verifyCode, homeOf } from '@/lib/auth';
+import { activate, homeOf, logout, passwordLogin } from '@/lib/auth';
 
-export type LoginState = { step: 'email' | 'code'; email: string; error?: string; info?: string };
+export type LoginState = { email: string; error?: string };
 
-export async function loginAction(prev: LoginState, form: FormData): Promise<LoginState> {
-  const email = String(form.get('email') || '');
-  if (prev.step === 'email' || form.get('resend')) {
-    try {
-      const r = await requestCode(email);
-      if (!r.ok) return { step: 'email', email, error: r.error };
-    } catch {
-      return { step: 'email', email, error: 'לא הצלחנו לשלוח קוד כרגע. נסו שוב בעוד כמה דקות.' };
-    }
-    return { step: 'code', email, info: 'אם הכתובת רשומה אצלנו, נשלח אליה קוד בן 6 ספרות. הקוד תקף ל־10 דקות.' };
-  }
-  const r = await verifyCode(email, String(form.get('code') || ''));
-  if (!r.ok) return { step: 'code', email, error: r.error };
+export async function loginAction(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const email = String(form.get('email') || '').slice(0, 200);
+  const r = await passwordLogin(email, String(form.get('password') || ''));
+  if (!r.ok) return { email, error: r.error };
+  redirect(homeOf(r.role!));
+}
+
+export type ActivateState = { error?: string };
+export async function activateAction(_prev: ActivateState, form: FormData): Promise<ActivateState> {
+  const pw = String(form.get('password') || '');
+  if (pw !== String(form.get('confirm') || '')) return { error: 'שתי הסיסמאות לא זהות.' };
+  const r = await activate(String(form.get('t') || ''), pw);
+  if (!r.ok) return { error: r.error };
   redirect(homeOf(r.role!));
 }
 

@@ -55,3 +55,6 @@
 /* Exit check: big touch targets for a tablet at the loading dock. */
 .chk-table .btn, .chk-table .btn-ghost { min-height: 44px; min-width: 44px; }
 .chk-table tr.chk-done td { background: #eef6ea; }
+
+.invite-box { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.invite-box input { min-width: 0; width: 22ch; font-size: 13px; }

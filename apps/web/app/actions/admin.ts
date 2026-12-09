@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { audit, normEmail, requireStaff } from '@/lib/auth';
+import { audit, baseUrl, issueInvite, normEmail, requireStaff } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { isOpen, nextStatus, STATUS_HE } from '@/lib/orders';
 
@@ -185,4 +185,15 @@ export async function closeOrder(form: FormData) {
   }
   revalidatePath('/admin', 'layout');
   redirect(`/admin/orders/${o.id}`);
+}
+
+export type InviteState = { link?: string; error?: string };
+/** Admin only: a fresh one-time activation link for a user (7 days). The admin sends it; the user picks their own password. */
+export async function inviteLinkAction(_prev: InviteState, form: FormData): Promise<InviteState> {
+  const u = await requireStaff(true);
+  const target = await db.user.findUnique({ where: { id: id.parse(form.get('userId')) } });
+  if (!target || !target.active) return { error: 'המשתמש מושבת' };
+  const token = await issueInvite(target.id);
+  await audit('user.invite', u.id, target.id);
+  return { link: `${await baseUrl()}/activate?t=${token}` };
 }

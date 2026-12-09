@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { requireStaff } from '@/lib/auth';
 import { db } from '@/lib/db';
+import InviteLink from '@/components/InviteLink';
 import { addSite, addUser, toggleCustomerCodes, toggleSite, toggleUser } from '@/app/actions/admin';
 
 export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string }> }) {
@@ -21,7 +22,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
       </form>
       <section className="stack">
         <h2>משתמשים שיכולים להזמין</h2>
-        <p className="muted">כל משתמש נכנס עם קוד חד־פעמי שנשלח למייל שלו. אין סיסמאות.</p>
+        <p className="muted">אחרי הוספת משתמש: "קישור הפעלה" ושולחים לו אותו. המשתמש בוחר סיסמה בעצמו. אף אחד אחר לא רואה אותה.</p>
         {e === 'exists' && <p className="form-msg err">המייל הזה כבר רשום במערכת.</p>}
         <table className="adm-table">
           <tbody>
@@ -34,7 +35,8 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                 <td dir="ltr" style={{ textAlign: 'right' }}>
                   {u.phone}
                 </td>
-                <td>{u.active ? 'פעיל' : 'מושבת'}</td>
+                <td>{!u.active ? 'מושבת' : u.passwordHash ? 'פעיל' : 'ממתין להפעלה'}</td>
+                <td>{u.active && <InviteLink userId={u.id} hasPassword={!!u.passwordHash} />}</td>
                 <td>
                   <form action={toggleUser}>
                     <input type="hidden" name="userId" value={u.id} />

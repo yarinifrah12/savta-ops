@@ -40,6 +40,12 @@ model User {
   active     Boolean   @default(true)
   createdAt  DateTime  @default(now())
   lastLogin  DateTime?
+  // password sign-in (owner, 2026-12-09). The user picks it via a one-time activation link; the admin never sees it.
+  passwordHash   String?
+  inviteHash     String?   @unique
+  inviteExpires  DateTime?
+  failedLogins   Int       @default(0)
+  lockedUntil    DateTime?
   sessions   Session[]
   orders     Order[]   @relation("createdBy")
   favorites  Favorite[]
