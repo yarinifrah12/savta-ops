@@ -37,7 +37,14 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                 <td dir="ltr" style={{ textAlign: 'right' }}>
                   {u.phone}
                 </td>
-                <td>{!u.active ? 'מושבת' : u.passwordHash ? 'פעיל' : 'ממתין להפעלה'}</td>
+                <td>
+                  {!u.active ? 'מושבת' : u.passwordHash ? 'פעיל' : 'ממתין להפעלה'}
+                  {u.active && u.inviteExpires && u.inviteExpires > new Date() && (
+                    <div className="muted" style={{ fontSize: 13 }}>
+                      יש קישור פעיל עד {new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }).format(u.inviteExpires)}. לחיצה על הכפתור תבטל אותו ותיצור חדש.
+                    </div>
+                  )}
+                </td>
                 <td>{u.active && <InviteLink userId={u.id} hasPassword={!!u.passwordHash} />}</td>
                 <td>
                   <form action={toggleUser}>

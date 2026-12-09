@@ -23,7 +23,14 @@ export default async function Staff({ searchParams }: { searchParams: Promise<{ 
                 {u.email}
               </td>
               <td>{u.role === 'ADMIN' ? 'מנהל' : u.role === 'CHECKER' ? 'בודק יציאה' : 'צוות'}</td>
-              <td>{!u.active ? 'מושבת' : u.passwordHash ? 'פעיל' : 'ממתין להפעלה'}</td>
+              <td>
+                  {!u.active ? 'מושבת' : u.passwordHash ? 'פעיל' : 'ממתין להפעלה'}
+                  {u.active && u.inviteExpires && u.inviteExpires > new Date() && (
+                    <div className="muted" style={{ fontSize: 13 }}>
+                      יש קישור פעיל עד {new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }).format(u.inviteExpires)}. לחיצה על הכפתור תבטל אותו ותיצור חדש.
+                    </div>
+                  )}
+                </td>
                 <td>{u.active && <InviteLink userId={u.id} hasPassword={!!u.passwordHash} />}</td>
               <td>
                 {u.id !== me.id && (
