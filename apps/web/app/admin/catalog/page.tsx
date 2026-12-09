@@ -1,6 +1,6 @@
 import { requireStaff } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { setYochananofCode, toggleProduct } from '@/app/actions/admin';
+import { setShelfLife, setYochananofCode, toggleProduct } from '@/app/actions/admin';
 
 export default async function Catalog() {
   await requireStaff(true);
@@ -18,6 +18,7 @@ export default async function Catalog() {
             <th>רגישות</th>
             <th>משקל לחמגשית</th>
             <th>קוד יוחננוף</th>
+            <th>תוקף (ימים)</th>
             <th>מצב</th>
             <th />
           </tr>
@@ -37,6 +38,16 @@ export default async function Catalog() {
                     קוד יוחננוף ל{p.name}
                   </label>
                   <input id={`yc-${p.sku}`} name="code" defaultValue={p.yochananofCode || ''} inputMode="numeric" pattern="\d{4,13}" dir="ltr" size={8} />
+                  <button className="btn-ghost sm">שמירה</button>
+                </form>
+              </td>
+              <td>
+                <form action={setShelfLife} className="inline-form">
+                  <input type="hidden" name="productId" value={p.id} />
+                  <label className="sr" htmlFor={`sl-${p.sku}`}>
+                    ימי תוקף ל{p.name}
+                  </label>
+                  <input id={`sl-${p.sku}`} name="days" type="number" min={1} max={365} defaultValue={p.shelfLifeDays ?? ''} dir="ltr" style={{ width: 70 }} />
                   <button className="btn-ghost sm">שמירה</button>
                 </form>
               </td>

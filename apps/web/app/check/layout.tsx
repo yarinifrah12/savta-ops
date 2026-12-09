@@ -1,5 +1,6 @@
 import { requireChecker } from '@/lib/auth';
 import { logoutAction } from '@/app/actions/auth';
+import FactoryNav from '@/app/factory/FactoryNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +11,7 @@ export default async function CheckLayout({ children }: { children: React.ReactN
     <>
       <header className="topbar dark no-print">
         <div className="topbar-in">
-          <div className="tb-side">{u.role !== 'CHECKER' && <a href="/admin">לניהול</a>}</div>
+          <div className="tb-side">{u.role !== 'CHECKER' && <a href="/admin/dashboard">לניהול</a>}</div>
           <a className="brand-c" href="/check" aria-label="סבתא מסעודי, בדיקת יציאה">
             <span className="logo" aria-hidden="true" />
             <span className="brand-name">סבתא מסעודי</span>
@@ -23,6 +24,7 @@ export default async function CheckLayout({ children }: { children: React.ReactN
             </form>
           </div>
         </div>
+        <FactoryNav />
       </header>
       <main id="main" className="adm-wrap">
         {children}

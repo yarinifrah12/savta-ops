@@ -146,6 +146,17 @@ export async function saveStickerSettings(form: FormData) {
   redirect(back(form, '/admin/stickers'));
 }
 
+/** Shelf life in days from production, printed as the expiry date on the carton label. Empty clears it. */
+export async function setShelfLife(form: FormData) {
+  const u = await requireStaff(true);
+  const productId = id.parse(form.get('productId'));
+  const raw = String(form.get('days') || '').trim();
+  const days = raw === '' ? null : z.coerce.number().int().min(1).max(365).parse(raw);
+  await db.product.update({ where: { id: productId }, data: { shelfLifeDays: days } });
+  await audit('product.shelf_life', u.id, productId, String(days ?? ''));
+  revalidatePath('/admin/catalog');
+}
+
 /** Yochananof's item code for one dish. Digits only; empty clears it. */
 export async function setYochananofCode(form: FormData) {
   const u = await requireStaff(true);

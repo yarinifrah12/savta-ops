@@ -46,6 +46,19 @@ export async function scanCode(form: FormData) {
   const u = await requireChecker();
   const o = await loadOrder(id.parse(form.get('orderId')));
   const raw = String(form.get('code') || '').trim().slice(0, 40);
+  // a carton label from picking: CT-000123 → that carton, once
+  const ct = raw.toUpperCase().match(/^CT-(\d{6})$/);
+  if (ct) {
+    const c = await db.carton.findUnique({ where: { seq: Number(ct[1]) }, include: { product: true } });
+    if (!c || c.orderId !== o.id || !c.closedAt) go(o.id, 'nomatch');
+    const line = o.lines.find((l) => l.productId === c!.productId);
+    const r = await db.carton.updateMany({ where: { id: c!.id, checkedAt: null }, data: { checkedAt: new Date() } });
+    if (!r.count) go(o.id, 'dupcarton');
+    const ok = line ? await bump(line.id, 1, u.id, `scan ${raw}`) : false;
+    if (!ok) await db.carton.update({ where: { id: c!.id }, data: { checkedAt: null } });
+    revalidatePath(`/check/${o.id}`);
+    go(o.id, ok ? `ok-${c!.product.sku}` : 'full');
+  }
   const sku = raw.match(/^(\d{3})(?:-\d{6})?$/)?.[1];
   let hits = sku ? o.lines.filter((l) => l.product.sku === sku) : o.lines.filter((l) => l.product.yochananofCode === raw);
 

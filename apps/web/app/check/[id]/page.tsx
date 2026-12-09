@@ -6,6 +6,7 @@ import { finishCheck, scanCode, tickLine } from '@/app/actions/check';
 
 const MSG: Record<string, [string, boolean]> = {
   full: ['כל הקרטונים של המנה הזו כבר סומנו.', true],
+  dupcarton: ['הקרטון הזה כבר נסרק.', true],
   nomatch: ['הברקוד לא שייך להזמנה הזו.', true],
   ambiguous: ['הקוד מתאים לכמה מנות בהזמנה. לסמן ידנית ב־✓.', true],
   locked: ['אפשר לבדוק רק הזמנות בייצור או מוכנות למשלוח.', true],
@@ -68,7 +69,7 @@ export default async function CheckOrder({ params, searchParams }: { params: Pro
           <input type="hidden" name="orderId" value={o.id} />
           <div className="fld">
             <label htmlFor="scan">סריקת ברקוד</label>
-            <input key={Date.now()} id="scan" name="code" autoFocus autoComplete="off" inputMode="numeric" dir="ltr" data-testid="scan-input" placeholder="לסרוק את המדבקה" />
+            <input key={Date.now()} id="scan" name="code" autoFocus autoComplete="off" inputMode="numeric" dir="ltr" data-testid="scan-input" placeholder="לסרוק את מדבקת הקרטון" />
           </div>
           <button className="btn-ghost sm">הוספה</button>
         </form>

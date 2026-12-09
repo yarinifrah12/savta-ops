@@ -63,3 +63,27 @@
 a.addpill, a.btn-ghost, a.btn, a.gate-btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 
 .chk-big { font-size: 22px; }
+
+/* factory: scan box and 10×10 carton label (positions follow the owner's design, 2026-11-09) */
+.scan-box { margin-bottom: 10px; }
+.scan-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.scan-row .grow { flex: 1 1 220px; }
+.scan-row .wt { flex: 0 1 160px; }
+.scan-row input { font-size: 20px; }
+.scan-msg { margin: 10px 0 0; padding: 10px 12px; border-radius: var(--r-md); font-weight: 700; font-size: 17px; }
+.scan-msg.ok { background: #e3f1e3; color: #1d5a1d; }
+.scan-msg.err { background: #fbe3e1; color: #8a1c12; }
+.prog { display: grid; gap: 6px; margin-bottom: 12px; }
+.prog .track { height: 12px; background: var(--surface-2); border-radius: 6px; overflow: hidden; display: block; }
+.prog .fill { display: block; height: 100%; background: var(--brand); }
+.scroll-list { max-height: 460px; overflow: auto; }
+.mono { font-family: ui-monospace, monospace; font-size: 13px; }
+.clabel { position: relative; width: 100mm; height: 100mm; box-sizing: border-box; background: #fff; color: #3d1508; overflow: hidden; border: 1px dashed #bbb; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cl-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cl-v { position: absolute; height: 4.6%; display: flex; align-items: flex-end; justify-content: center; font-size: 4mm; font-weight: 700; line-height: 1; white-space: nowrap; direction: ltr; }
+.cl-pd { top: 35.2%; left: 36.6%; width: 40.1%; }
+.cl-exp { top: 42.6%; left: 36.6%; width: 48.7%; }
+.cl-wt { top: 49.6%; left: 43%; width: 41%; }
+.cl-bcx { position: absolute; top: 73.3%; left: 25.8%; width: 48.4%; height: 21.5%; background: #fff; border-radius: 1.6mm; display: grid; justify-items: center; align-content: center; padding: 1mm; box-sizing: border-box; }
+.cl-bc { width: 100%; height: 11mm; display: block; }
+.cl-bcx small { font-size: 2.6mm; }

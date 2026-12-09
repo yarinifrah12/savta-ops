@@ -100,8 +100,12 @@ model Product {
   // Yochananof's own item code for this dish (from the owner's list, 2026-12-03). Several dishes may share one code.
   yochananofCode String?
   sort      Int         @default(0)
+  // shelf life in days from production, printed as "תוקף" on the carton label; empty = not printed
+  shelfLifeDays Int?
   lines     OrderLine[]
   favorites Favorite[]
+  cpetUnits CpetUnit[]
+  cartons   Carton[]
 }
 
 model Favorite {
@@ -140,6 +144,7 @@ model Order {
   updatedAt      DateTime    @updatedAt
   lines          OrderLine[]
   events         OrderEvent[]
+  cartons        Carton[]
 
   @@index([deliveryDate])
   @@index([customerId, createdAt])
@@ -183,4 +188,48 @@ model Setting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+/**
+ * Factory flow (owner, 2026-11-09). One CPET half-gastronorm unit, scanned exactly once at the CPET station.
+ * Counted per dish for a whole delivery day, not per order; picking later puts 4 units into a carton.
+ */
+model CpetUnit {
+  id           String    @id @default(cuid())
+  // printed CPET barcode: SKU-YYMMDD-NNNN (dish, production date, running number)
+  code         String    @unique
+  productId    String
+  product      Product   @relation(fields: [productId], references: [id])
+  prodDate     DateTime  @db.Date
+  deliveryDate DateTime  @db.Date
+  weightKg     Decimal?  @db.Decimal(6, 3)
+  scannedAt    DateTime  @default(now())
+  scannedById  String
+  cartonId     String?
+  carton       Carton?   @relation(fields: [cartonId], references: [id])
+
+  @@index([deliveryDate, productId])
+}
+
+/** A carton: exactly 4 CPET of one dish and one production date, for one order. Open until the 4th unit. */
+model Carton {
+  id         String     @id @default(cuid())
+  seq        Int        @unique @default(autoincrement())
+  orderId    String
+  order      Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product    @relation(fields: [productId], references: [id])
+  prodDate   DateTime   @db.Date
+  // "carton n of N" inside the order; set when the carton closes
+  n          Int?
+  closedAt   DateTime?
+  weightKg   Decimal?   @db.Decimal(7, 3)
+  // where the weight came from: actual (all weighed), target (dish target weight), mixed
+  weightSrc  String?
+  checkedAt  DateTime?
+  prints     Int        @default(0)
+  createdAt  DateTime   @default(now())
+  units      CpetUnit[]
+
+  @@index([orderId])
 }
