@@ -313,7 +313,7 @@ export default function Shop(props: {
                 </div>
               </div>
               <button className="btn" disabled={!lineIds.length} onClick={() => router.push('/checkout')}>
-                להמשך ההזמנה
+                לסיום ההזמנה
               </button>
               <button className="btn-ghost" onClick={() => setDrawer(false)}>
                 המשך בבחירה
