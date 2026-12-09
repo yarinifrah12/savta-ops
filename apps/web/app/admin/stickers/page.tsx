@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { orderDays, stickerSettings, validIso } from '@/lib/admin-q';
 import { fmtDate, isoOf, israelNow } from '@/lib/orders';
 import { saveStickerSettings } from '@/app/actions/admin';
+import Link from 'next/link';
 import PrintButton from '@/components/PrintButton';
 import Barcode from '@/components/Barcode';
 
@@ -17,11 +18,12 @@ const dmy = (iso: string) => iso.split('-').reverse().join('/');
 /** Internal barcode (provisional until the owner confirms a format): dish SKU + production date, e.g. 012-261203. */
 const internalCode = (sku: string, iso: string) => `${sku}-${iso.slice(2).replace(/-/g, '')}`;
 
-export default async function Stickers({ searchParams }: { searchParams: Promise<{ d?: string; p?: string; dish?: string }> }) {
+export default async function Stickers({ searchParams }: { searchParams: Promise<{ d?: string; p?: string; dish?: string; sheet?: string }> }) {
   const sp = await searchParams;
   const me = await currentUser();
   const [days, s] = await Promise.all([orderDays(), stickerSettings()]);
   const day = validIso(sp.d) || days[0];
+  const sheet = sp.sheet === 'a4' || sp.sheet === 'roll' ? sp.sheet : s.sheet;
   const prodDate = validIso(sp.p) || isoOf(israelNow());
   const lines = day
     ? await db.orderLine.findMany({
@@ -40,7 +42,16 @@ export default async function Stickers({ searchParams }: { searchParams: Promise
   return (
     <>
       {/* the printer gets exactly one label per page, at the label's size */}
-      <style>{`
+      <style>{sheet === 'a4' ? `
+        @media print {
+          @page { size: A4; margin: 8mm; }
+          html, body { background: #fff !important; }
+          .adm-wrap { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+          .stk-sheet { display: flex !important; flex-wrap: wrap; gap: 2mm !important; padding: 0 !important; background: none !important; }
+          .stk { border: 0.2mm dashed #999 !important; box-shadow: none !important; break-inside: avoid; page-break-inside: avoid; margin: 0 !important; }
+        }
+        .stk { width: ${s.w}mm; height: ${s.h}mm; }
+      ` : `
         @media print {
           @page { size: ${s.w}mm ${s.h}mm; margin: 0; }
           html, body { background: #fff !important; }
@@ -53,7 +64,21 @@ export default async function Stickers({ searchParams }: { searchParams: Promise
       `}</style>
       <div className="adm-bar no-print">
         <h1>מדבקות ייצור</h1>
+        {day && (
+          <Link className="btn-ghost sm" href={`/admin/production?d=${day}`}>
+            חזרה לדוח הייצור
+          </Link>
+        )}
         {lines.length > 0 && <PrintButton label={`הדפסת ${lines.length} מדבקות`} />}
+      </div>
+      <div className="inline-form no-print" role="group" aria-label="סוג הדפסה" style={{ marginBottom: 12 }}>
+        <span>הדפסה על:</span>
+        <Link className={sheet === 'roll' ? 'btn sm' : 'btn-ghost sm'} aria-current={sheet === 'roll' ? 'true' : undefined} href={`/admin/stickers?${new URLSearchParams({ ...(day ? { d: day } : {}), p: prodDate, ...(sp.dish ? { dish: sp.dish } : {}), sheet: 'roll' })}`}>
+          מדפסת מדבקות (מדבקה אחת בכל פעם)
+        </Link>
+        <Link className={sheet === 'a4' ? 'btn sm' : 'btn-ghost sm'} aria-current={sheet === 'a4' ? 'true' : undefined} href={`/admin/stickers?${new URLSearchParams({ ...(day ? { d: day } : {}), p: prodDate, ...(sp.dish ? { dish: sp.dish } : {}), sheet: 'a4' })}`}>
+          דף A4 (כל המדבקות יחד)
+        </Link>
       </div>
       <form method="get" className="card-box inline-form no-print" style={{ marginBottom: 14 }}>
         <div className="fld">
@@ -87,7 +112,11 @@ export default async function Stickers({ searchParams }: { searchParams: Promise
         מדבקה אחת לכל מנה לכל כתובת אספקה, מהזמנות שאושרו. גודל המדבקה {s.w}×{s.h} מ״מ.
         {pending > 0 && ` ${pending} הזמנות ליום הזה עוד ממתינות לאישור ולא נכללות.`}
       </p>
-      <p className="hint no-print">בחלון ההדפסה: לבחור את מדפסת המדבקות, שוליים "ללא", קנה מידה 100%, ולבטל "כותרות עליונות ותחתונות".</p>
+      <p className="hint no-print">
+        {sheet === 'a4'
+          ? 'כל המדבקות נדפסות ברצף על דפי A4, עם קו חיתוך מקווקו. בחלון ההדפסה: קנה מידה 100% ולבטל "כותרות עליונות ותחתונות".'
+          : 'מדפסת מדבקות מדפיסה מדבקה אחת בכל פעם, ולכן בתצוגה המקדימה כל מדבקה היא "עמוד". בחלון ההדפסה: לבחור את מדפסת המדבקות, שוליים "ללא", קנה מידה 100%, ולבטל "כותרות עליונות ותחתונות".'}
+      </p>
 
       {lines.length === 0 ? (
         <p className="empty-state">אין מדבקות ליום הזה{pending ? ' (יש הזמנות שממתינות לאישור)' : ''}.</p>
@@ -141,6 +170,13 @@ export default async function Stickers({ searchParams }: { searchParams: Promise
             <select id="unit" name="unit" defaultValue={s.unit}>
               <option value="cartons">קרטונים</option>
               <option value="trays">חמגשיות (קרטון × 4)</option>
+            </select>
+          </div>
+          <div className="fld">
+            <label htmlFor="sheet">ברירת מחדל להדפסה</label>
+            <select id="sheet" name="sheet" defaultValue={s.sheet}>
+              <option value="roll">מדפסת מדבקות</option>
+              <option value="a4">דף A4</option>
             </select>
           </div>
           <label className="opt">

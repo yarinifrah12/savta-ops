@@ -1,6 +1,7 @@
 import { db } from '@/lib/db';
 import { orderDays, validIso } from '@/lib/admin-q';
 import { fmtDate } from '@/lib/orders';
+import Link from 'next/link';
 import PrintButton from '@/components/PrintButton';
 
 /** Production for one delivery day: kg per dish (cartons × 4 trays × tray weight), summed over all live orders. */
@@ -43,8 +44,13 @@ export default async function Production({ searchParams }: { searchParams: Promi
           </select>
           <button className="btn-ghost sm">הצגה</button>
         </form>
-        <span className="no-print">
+        <span className="no-print inline-form">
           <PrintButton />
+          {day && (
+            <Link className="btn" href={`/admin/stickers?d=${day}`}>
+              מדבקות ייצור ליום הזה
+            </Link>
+          )}
         </span>
       </div>
       <p className="muted">ק״ג = מספר החמגשיות × משקל יעד לחמגשית (2 ק״ג, אלא אם שונה בקטלוג). רק הזמנות שאושרו נספרות; הזמנות שממתינות לאישור מוצגות בנפרד.</p>

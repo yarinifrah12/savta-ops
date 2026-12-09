@@ -1,5 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { notifyOrder } from '@/lib/notify';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { audit, normEmail, requireStaff, sendInvite } from '@/lib/auth';
@@ -49,6 +50,8 @@ export async function orderAction(form: FormData) {
   if (r.count) {
     await db.orderEvent.create({ data: { orderId, actorId: u.id, action: act, detail: detail || STATUS_HE[status] } });
     await audit(`order.${act}`, u.id, orderId, status);
+    if (status !== o.status && ['APPROVED', 'IN_TRANSIT', 'DELIVERED', 'REJECTED', 'CANCELLED'].includes(status))
+      await notifyOrder(orderId, status as 'APPROVED', status === 'REJECTED' ? detail : null);
   }
   revalidatePath('/admin', 'layout');
   redirect(back(form, `/admin/orders/${orderId}`));
@@ -130,13 +133,14 @@ const stickerSchema = z.object({
   w: z.coerce.number().int().min(20).max(150),
   h: z.coerce.number().int().min(15).max(150),
   unit: z.enum(['cartons', 'trays']),
+  sheet: z.enum(['roll', 'a4']),
   bsd: z.boolean(),
   barcode: z.boolean(),
 });
 /** Production sticker size and contents, set once to match the label roll in the printer. */
 export async function saveStickerSettings(form: FormData) {
   const u = await requireStaff(true);
-  const s = stickerSchema.parse({ w: form.get('w'), h: form.get('h'), unit: form.get('unit'), bsd: form.get('bsd') === 'on', barcode: form.get('barcode') === 'on' });
+  const s = stickerSchema.parse({ w: form.get('w'), h: form.get('h'), unit: form.get('unit'), sheet: form.get('sheet') || 'roll', bsd: form.get('bsd') === 'on', barcode: form.get('barcode') === 'on' });
   await db.setting.upsert({ where: { key: 'stickers' }, update: { value: JSON.stringify(s) }, create: { key: 'stickers', value: JSON.stringify(s) } });
   await audit('settings.stickers', u.id, undefined, JSON.stringify(s));
   redirect(back(form, '/admin/stickers'));
@@ -184,6 +188,7 @@ export async function closeOrder(form: FormData) {
   if (r.count) {
     await db.orderEvent.create({ data: { orderId: o.id, actorId: u.id, action: 'closed', detail: `חשבונית ${p.data.invoiceNo} · ת״מ ${dn}` } });
     await audit('order.close', u.id, o.id, `${p.data.invoiceNo} / ${dn}`);
+    if (o.status !== 'DELIVERED') await notifyOrder(o.id, 'DELIVERED');
   }
   revalidatePath('/admin', 'layout');
   redirect(`/admin/orders/${o.id}`);

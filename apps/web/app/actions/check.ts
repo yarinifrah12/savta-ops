@@ -1,5 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { notifyOrder } from '@/lib/notify';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { audit, requireChecker } from '@/lib/auth';
@@ -64,6 +65,7 @@ export async function finishCheck(form: FormData) {
     const total = o.lines.reduce((s, l) => s + l.cartons, 0);
     await db.orderEvent.create({ data: { orderId: o.id, actorId: u.id, action: 'checked', detail: `${total} קרטונים נבדקו ויצאו` } });
     await audit('order.checked_out', u.id, o.id, String(total));
+    await notifyOrder(o.id, 'IN_TRANSIT');
   }
   revalidatePath('/check', 'layout');
   revalidatePath('/admin', 'layout');

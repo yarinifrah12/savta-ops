@@ -11,8 +11,8 @@ export async function orderDays(): Promise<string[]> {
 }
 export const validIso = (s?: string) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : undefined);
 
-export type StickerSettings = { w: number; h: number; unit: 'cartons' | 'trays'; bsd: boolean; barcode: boolean };
-export const STICKER_DEFAULTS: StickerSettings = { w: 50, h: 30, unit: 'cartons', bsd: true, barcode: true };
+export type StickerSettings = { w: number; h: number; unit: 'cartons' | 'trays'; bsd: boolean; barcode: boolean; sheet: 'roll' | 'a4' };
+export const STICKER_DEFAULTS: StickerSettings = { w: 50, h: 30, unit: 'cartons', bsd: true, barcode: true, sheet: 'roll' };
 
 export async function stickerSettings(): Promise<StickerSettings> {
   const row = await db.setting.findUnique({ where: { key: 'stickers' } });
