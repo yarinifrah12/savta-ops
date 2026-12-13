@@ -87,3 +87,14 @@ a.addpill, a.btn-ghost, a.btn, a.gate-btn { text-decoration: none; display: inli
 .cl-bcx { position: absolute; top: 73.3%; left: 25.8%; width: 48.4%; height: 21.5%; background: #fff; border-radius: 1.6mm; display: grid; justify-items: center; align-content: center; padding: 1mm; box-sizing: border-box; }
 .cl-bc { width: 100%; height: 11mm; display: block; }
 .cl-bcx small { font-size: 2.6mm; }
+
+/* all-orders filter */
+.orders-filter { display: grid; gap: 12px; margin-bottom: 14px; }
+.orders-filter .of-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+.orders-filter label { display: grid; gap: 4px; font-weight: 600; font-size: 0.95rem; }
+.orders-filter input, .orders-filter select { min-height: 44px; }
+.orders-filter .of-q { flex: 1 1 220px; }
+.status-counts, .active-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.status-counts .chip b { margin-inline-start: 6px; }
+a.chip { text-decoration: none; color: inherit; display: inline-flex; align-items: center; min-height: 36px; }
+a.chip[aria-pressed='true'] { color: #fff; }

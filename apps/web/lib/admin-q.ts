@@ -1,5 +1,6 @@
 import 'server-only';
 import { db } from './db';
+import type { Prisma } from '@prisma/client';
 import { isoOf, israelNow } from './orders';
 
 /** Delivery days that have orders, from today on, plus the chosen one. */
@@ -23,3 +24,41 @@ export async function stickerSettings(): Promise<StickerSettings> {
     return STICKER_DEFAULTS;
   }
 }
+
+/** Filters for the "all orders" list and its CSV export (same query string for both). */
+export type OrdersQuery = { from?: string; to?: string; c?: string; s?: string; q?: string; by?: 'delivery' | 'created' };
+export function ordersQuery(sp: Record<string, string | undefined>): OrdersQuery {
+  const q = (sp.q || '').trim().slice(0, 80) || undefined;
+  return { from: validIso(sp.from), to: validIso(sp.to), c: sp.c || undefined, s: sp.s || undefined, q, by: sp.by === 'created' ? 'created' : 'delivery' };
+}
+export function ordersWhere(f: OrdersQuery, withStatus = true): Prisma.OrderWhereInput {
+  const range: Prisma.DateTimeFilter = {};
+  if (f.from) range.gte = new Date(`${f.from}T00:00:00Z`);
+  if (f.to) range.lt = new Date(new Date(`${f.to}T00:00:00Z`).getTime() + 86400000);
+  const where: Prisma.OrderWhereInput = {};
+  if (f.from || f.to) {
+    if (f.by === 'created') where.createdAt = range;
+    else where.deliveryDate = range;
+  }
+  if (f.c) where.customerId = f.c;
+  if (withStatus && f.s) where.status = f.s === 'CANCEL_REQ' ? undefined : f.s;
+  if (withStatus && f.s === 'CANCEL_REQ') where.cancelRequested = { not: null };
+  if (f.q) {
+    const n = Number(f.q.replace(/^SM-?/i, ''));
+    where.OR = [
+      ...(Number.isInteger(n) && n > 0 ? [{ number: n }] : []),
+      { customer: { name: { contains: f.q, mode: 'insensitive' } } },
+      { contactName: { contains: f.q, mode: 'insensitive' } },
+      { site: { name: { contains: f.q, mode: 'insensitive' } } },
+      { invoiceNo: { contains: f.q } },
+      { dnNumbers: { contains: f.q } },
+    ];
+  }
+  return where;
+}
+export const qs = (f: OrdersQuery, extra: Partial<Record<keyof OrdersQuery, string | undefined>> = {}) => {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries({ ...f, ...extra })) if (v && !(k === 'by' && v === 'delivery')) p.set(k, v);
+  const s = p.toString();
+  return s ? `?${s}` : '';
+};

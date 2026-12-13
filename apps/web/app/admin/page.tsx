@@ -29,6 +29,9 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
       <div className="adm-bar">
         <h1>הזמנות</h1>
         <span className="muted">{pendingList.length} ממתינות לאישור</span>
+        <Link className="btn-ghost sm" href="/admin/orders">
+          כל ההזמנות וסינון
+        </Link>
       </div>
       {pendingList.length > 0 && (
         <section className="card-box" aria-labelledby="pd-h" style={{ marginBottom: 18 }}>
