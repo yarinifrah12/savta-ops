@@ -8,22 +8,20 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const u = await requireStaff();
   return (
     <>
-      <header className="topbar dark no-print">
-        <div className="topbar-in">
-          <div className="tb-side">
-            <AdminNav isAdmin={u.role === 'ADMIN'} />
-          </div>
-          <a className="brand-c" href="/admin" aria-label="סבתא מסעודי, ניהול">
+      <header className="adm-hdr no-print">
+        <div className="adm-hdr-in">
+          <a className="adm-brand" href="/admin/dashboard" aria-label="סבתא מסעודי, ניהול">
             <span className="logo" aria-hidden="true" />
             <span className="brand-name">סבתא מסעודי</span>
-            <small>— ניהול —</small>
+            <small>ניהול</small>
           </a>
-          <div className="tb-side end">
-            <form action={logoutAction} className="inline-form">
-              <span className="muted">{u.name}</span>
-              <button className="btn-ghost sm">יציאה</button>
-            </form>
-          </div>
+          <AdminNav isAdmin={u.role === 'ADMIN'} />
+          <form action={logoutAction} className="adm-user">
+            <span className="muted" title={u.name}>
+              {u.name}
+            </span>
+            <button className="btn-ghost sm">יציאה</button>
+          </form>
         </div>
       </header>
       <main id="main" className="adm-wrap">

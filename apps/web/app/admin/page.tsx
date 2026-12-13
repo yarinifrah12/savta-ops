@@ -1,8 +1,9 @@
 import AutoSubmit from '@/components/AutoSubmit';
 import Link from 'next/link';
 import { db } from '@/lib/db';
-import { orderDays, validIso } from '@/lib/admin-q';
-import { fmtDate, isoOf, israelNow, nextStatus, orderNo } from '@/lib/orders';
+import { dayStrip, orderDays, validIso } from '@/lib/admin-q';
+import DayStrip, { dayMonth, weekday } from '@/components/DayStrip';
+import { fmtDate, isoOf, nextStatus, orderNo } from '@/lib/orders';
 import StatusPill, { NEXT_VERB } from '@/components/StatusPill';
 import OrdersTabs from './OrdersTabs';
 import { orderAction } from '@/app/actions/admin';
@@ -33,25 +34,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
       : Promise.resolve([]),
   ]);
   const back = `/admin${day ? `?d=${day}` : ''}`;
-  const n = israelNow();
-  const today = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()));
-  const perDay = await db.order.groupBy({
-    by: ['deliveryDate', 'status'],
-    where: {
-      deliveryDate: { gte: today },
-      status: { notIn: ['CANCELLED', 'REJECTED'] },
-    },
-    _count: { _all: true },
-  });
-  const dayInfo = new Map<string, { n: number; pending: number }>();
-  for (const r of perDay) {
-    const k = isoOf(r.deliveryDate);
-    const v = dayInfo.get(k) || { n: 0, pending: 0 };
-    v.n += r._count._all;
-    if (r.status === 'PENDING_APPROVAL') v.pending += r._count._all;
-    dayInfo.set(k, v);
-  }
-  const strip = [...new Set([...days, ...(day ? [day] : [])])].sort();
+  const { list: strip, info: dayInfo } = await dayStrip(day);
   const live = orders.filter((o) => o.status !== 'CANCELLED' && o.status !== 'REJECTED');
   const kpi = {
     orders: live.length,
@@ -59,12 +42,8 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
     pending: live.filter((o) => o.status === 'PENDING_APPROVAL').length,
     ready: live.filter((o) => ['READY_TO_SHIP', 'IN_TRANSIT', 'DELIVERED'].includes(o.status)).length,
   };
-  const wd = (iso: string) =>
-    new Intl.DateTimeFormat('he-IL', {
-      weekday: 'long',
-      timeZone: 'UTC',
-    }).format(new Date(`${iso}T00:00:00Z`));
-  const dm = (iso: string) => `${Number(iso.slice(8))}.${Number(iso.slice(5, 7))}`;
+  const wd = weekday;
+  const dm = dayMonth;
   return (
     <>
       <div className="ord-head">
@@ -149,23 +128,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
         <h2 id="day-h" className="sr-only">
           הזמנות לפי יום אספקה
         </h2>
-        {strip.length > 0 && (
-          <div className="day-strip" role="list" aria-label="ימי אספקה">
-            {strip.map((x) => {
-              const info = dayInfo.get(x);
-              return (
-                <Link key={x} role="listitem" className="day-chip" href={`/admin?d=${x}`} aria-current={x === day ? 'true' : undefined}>
-                  <small>{wd(x)}</small>
-                  <b className="num">{dm(x)}</b>
-                  <span className={`cnt${info?.pending ? ' warn' : ''}`}>
-                    {info ? `${info.n} הזמנות` : 'אין הזמנות'}
-                    {info?.pending ? ` · ${info.pending} ממתינות` : ''}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        )}
+        <DayStrip list={strip} info={dayInfo} day={day} base="/admin" />
         <div className="ord-head">
           <form method="get" className="day-other">
             <label htmlFor="d">יום אחר</label>

@@ -1,15 +1,16 @@
 import AutoSubmit from '@/components/AutoSubmit';
 import { db } from '@/lib/db';
-import { orderDays, validIso } from '@/lib/admin-q';
-import { fmtDate } from '@/lib/orders';
+import { dayStrip, validIso } from '@/lib/admin-q';
+import DayStrip, { dayMonth, weekday } from '@/components/DayStrip';
 import Link from 'next/link';
 import PrintButton from '@/components/PrintButton';
 
 /** Production for one delivery day: kg per dish (cartons × 4 trays × tray weight), summed over all live orders. */
 export default async function Production({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
   const sp = await searchParams;
-  const days = await orderDays();
-  const day = validIso(sp.d) || days[0];
+  const { days: upcoming } = await dayStrip();
+  const day = validIso(sp.d) || upcoming[0];
+  const { list: strip, info } = await dayStrip(day);
   const lines = day
     ? await db.orderLine.findMany({
         where: { order: { deliveryDate: new Date(`${day}T00:00:00Z`), status: { in: ['APPROVED', 'IN_PRODUCTION', 'READY_TO_SHIP', 'PENDING_APPROVAL'] } } },
@@ -30,67 +31,117 @@ export default async function Production({ searchParams }: { searchParams: Promi
   const list = [...rows.values()].sort((a, b) => a.cat.localeCompare(b.cat, 'he') || a.sku.localeCompare(b.sku));
   const total = list.reduce((s, r) => s + r.kg, 0);
   const kg = (n: number) => n.toLocaleString('he-IL', { maximumFractionDigits: 1 });
+  const trays = list.reduce((s, r) => s + r.trays, 0);
+  const pendingKg = list.reduce((s, r) => s + r.pending, 0);
+  const cats = [...new Set(list.map((r) => r.cat))];
   return (
     <>
-      <div className="adm-bar">
-        <h1>דוח ייצור {day ? `ל${fmtDate(day)}` : ''}</h1>
-        <form method="get" className="inline-form no-print">
-          <label htmlFor="d">יום</label>
-          <select id="d" name="d" defaultValue={day}>
-            {days.map((x) => (
-              <option key={x} value={x}>
-                {fmtDate(x)}
-              </option>
-            ))}
-          </select>
-          <AutoSubmit />
-        </form>
-        <span className="no-print inline-form">
-          <PrintButton />
-          {day && (
-            <Link className="btn" href={`/admin/stickers?d=${day}`}>
+      <div className="ord-head">
+        <h1>דוח ייצור</h1>
+        {day && (
+          <div className="end no-print">
+            <PrintButton />
+            <Link className="btn-ghost sm" href={`/admin/stickers?d=${day}`}>
               מדבקות ייצור ליום הזה
             </Link>
-          )}
-        </span>
+          </div>
+        )}
       </div>
-      <p className="muted">ק״ג = מספר החמגשיות × משקל יעד לחמגשית (2 ק״ג, אלא אם שונה בקטלוג). רק הזמנות שאושרו נספרות; הזמנות שממתינות לאישור מוצגות בנפרד.</p>
-      {list.length === 0 ? (
-        <p className="empty-state">אין הזמנות ליום הזה.</p>
+      <DayStrip list={strip} info={info} day={day} base="/admin/production" />
+      <form method="get" className="day-other no-print" style={{ marginBottom: 14 }}>
+        <label htmlFor="d">יום אחר</label>
+        <input id="d" name="d" type="date" defaultValue={day} />
+        <AutoSubmit />
+      </form>
+      {!day ? (
+        <p className="empty-state">אין הזמנות לימים הקרובים.</p>
       ) : (
-        <table className="adm-table">
-          <thead>
-            <tr>
-              <th>קטגוריה</th>
-              <th>מק״ט</th>
-              <th>מנה</th>
-              <th>ק״ג לייצור</th>
-              <th>ממתין לאישור (ק״ג)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((r) => (
-              <tr key={r.sku}>
-                <td>{r.cat}</td>
-                <td>{r.sku}</td>
-                <td>{r.name}</td>
-                <td>
-                  <b>{kg(r.kg)}</b>
-                </td>
-                <td className="muted">{r.pending ? kg(r.pending) : ''}</td>
-              </tr>
-            ))}
-            <tr>
-              <td colSpan={3}>
-                <b>סה״כ</b>
-              </td>
-              <td>
-                <b>{kg(total)}</b>
-              </td>
-              <td />
-            </tr>
-          </tbody>
-        </table>
+        <>
+          <h2 className="print-only">
+            דוח ייצור ל{weekday(day)} {dayMonth(day)}
+          </h2>
+          <div className="kpis-row">
+            <div className="kpi-s">
+              <span>
+                ק״ג לייצור ב{weekday(day)} {dayMonth(day)}
+              </span>
+              <b className="num">{kg(total)}</b>
+            </div>
+            <div className="kpi-s">
+              <span>חמגשיות</span>
+              <b className="num">{trays}</b>
+            </div>
+            <div className="kpi-s">
+              <span>מנות שונות</span>
+              <b className="num">{list.filter((r) => r.kg > 0).length}</b>
+            </div>
+            <div className={`kpi-s${pendingKg ? ' warn' : ''}`}>
+              <span>ממתין לאישור (ק״ג)</span>
+              <b className="num">{kg(pendingKg)}</b>
+            </div>
+          </div>
+          {list.length === 0 ? (
+            <p className="empty-state">אין הזמנות ליום הזה.</p>
+          ) : (
+            <div className="table-scroll">
+              <table className="adm-table compact prod-table">
+                <thead>
+                  <tr>
+                    <th scope="col">מק״ט</th>
+                    <th scope="col">מנה</th>
+                    <th scope="col">חמגשיות</th>
+                    <th scope="col">ק״ג לייצור</th>
+                    <th scope="col">ממתין לאישור (ק״ג)</th>
+                  </tr>
+                </thead>
+                {cats.map((c) => {
+                  const rs = list.filter((r) => r.cat === c);
+                  return (
+                    <tbody key={c}>
+                      <tr className="grp">
+                        <th scope="rowgroup" colSpan={3}>
+                          {c}
+                        </th>
+                        <td className="num">
+                          <b>{kg(rs.reduce((s, r) => s + r.kg, 0))}</b>
+                        </td>
+                        <td />
+                      </tr>
+                      {rs.map((r) => (
+                        <tr key={r.sku}>
+                          <td className="num">{r.sku}</td>
+                          <td>{r.name}</td>
+                          <td className="num">{r.trays || ''}</td>
+                          <td className="num">
+                            <b>{r.kg ? kg(r.kg) : '—'}</b>
+                          </td>
+                          <td className="num muted">{r.pending ? kg(r.pending) : ''}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  );
+                })}
+                <tfoot>
+                  <tr className="tot">
+                    <th scope="row" colSpan={2}>
+                      סה״כ
+                    </th>
+                    <td className="num">
+                      <b>{trays}</b>
+                    </td>
+                    <td className="num">
+                      <b>{kg(total)}</b>
+                    </td>
+                    <td className="num muted">{pendingKg ? kg(pendingKg) : ''}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          )}
+          <p className="muted small-note">
+            ק״ג = מספר החמגשיות × משקל יעד לחמגשית (2 ק״ג, אלא אם שונה בקטלוג). רק הזמנות שאושרו נספרות; ממתינות לאישור מוצגות בנפרד.
+          </p>
+        </>
       )}
     </>
   );

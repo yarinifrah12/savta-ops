@@ -74,3 +74,24 @@ export const qs = (f: OrdersQuery, extra: Partial<Record<keyof OrdersQuery, stri
   const s = p.toString();
   return s ? `?${s}` : '';
 };
+
+/** Upcoming delivery days with their order counts, for the day buttons on the orders and production screens. */
+export async function dayStrip(day?: string) {
+  const days = await orderDays();
+  const n = israelNow();
+  const today = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()));
+  const per = await db.order.groupBy({
+    by: ['deliveryDate', 'status'],
+    where: { deliveryDate: { gte: today }, status: { notIn: ['CANCELLED', 'REJECTED'] } },
+    _count: { _all: true },
+  });
+  const info: Record<string, { n: number; pending: number }> = {};
+  for (const r of per) {
+    const k = isoOf(r.deliveryDate);
+    const v = (info[k] ||= { n: 0, pending: 0 });
+    v.n += r._count._all;
+    if (r.status === 'PENDING_APPROVAL') v.pending += r._count._all;
+  }
+  const list = [...new Set([...days, ...(day ? [day] : [])])].sort();
+  return { days, list, info };
+}
