@@ -6,7 +6,7 @@ export default function AdminNav({ isAdmin }: { isAdmin: boolean }) {
   const path = usePathname();
   const items: [string, string][] = [
     ['/admin/dashboard', 'מרכז שליטה'],
-    ['/admin', 'הזמנות'],
+    ['/admin/orders', 'הזמנות'],
     ['/admin/production', 'דוח ייצור'],
     ['/factory/cpet', 'מפעל: CPET וליקוט'],
     ['/check', 'בדיקת יציאה'],
@@ -29,8 +29,8 @@ export default function AdminNav({ isAdmin }: { isAdmin: boolean }) {
             (
               href === '/'
                 ? false
-                : href === '/admin'
-                  ? path === href || path.startsWith('/admin/orders')
+                : href === '/admin/orders'
+                  ? path === '/admin' || path.startsWith('/admin/orders')
                   : href === '/admin/production'
                     ? path.startsWith(href) || path.startsWith('/admin/stickers')
                     : path.startsWith(href)
