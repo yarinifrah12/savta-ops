@@ -131,7 +131,15 @@ export default function Shop(props: {
   const openCategory = (cat: string | null) => {
     setQ('');
     setOpenCat(cat);
-    if (cat) setTimeout(() => (panelRef.current?.focus(), panelRef.current?.scrollIntoView({ block: 'start' })), 0);
+    // Wait for the menu to close and the category to render, then bring its heading just under the sticky header.
+    if (cat)
+      setTimeout(() => {
+        const h = panelRef.current;
+        if (!h) return;
+        const hdr = document.querySelector('.topbar')?.getBoundingClientRect().height || 0;
+        window.scrollTo({ top: Math.max(0, h.getBoundingClientRect().top + window.scrollY - hdr - 12), behavior: 'smooth' });
+        h.focus({ preventScroll: true });
+      }, 60);
   };
   const onFav = (p: ShopProduct) => {
     const on = !favs.has(p.id);

@@ -509,3 +509,10 @@ body::before {
     padding: 10px 8px;
   }
 }
+
+/* Owner 2026-12-13: the open mobile menu scrolls on its own, never the page behind it. */
+.menu-panel {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}

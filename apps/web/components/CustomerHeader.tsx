@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ICON } from '@/lib/icons';
 import { cartonsOf, initCart, useCart } from '@/lib/cart-client';
 import { logoutAction } from '@/app/actions/auth';
@@ -29,6 +29,24 @@ export default function CustomerHeader(props: {
     document.addEventListener('keydown', close);
     return () => document.removeEventListener('keydown', close);
   }, []);
+  // Mobile menu: the page behind it stops scrolling, and the panel itself scrolls when it is taller than the space under the header.
+  const menuRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const root = document.documentElement;
+    const prev = root.style.overflow;
+    root.style.overflow = 'hidden';
+    const fit = () => {
+      const el = menuRef.current;
+      if (el) el.style.maxHeight = `${Math.max(160, window.innerHeight - el.getBoundingClientRect().top)}px`;
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => {
+      root.style.overflow = prev;
+      window.removeEventListener('resize', fit);
+    };
+  }, [menu]);
   return (
     <header className="topbar dark">
       <div className="topbar-in">
@@ -53,38 +71,38 @@ export default function CustomerHeader(props: {
               {props.guest.staff ? 'לניהול' : 'כניסה'}
             </Link>
           ) : (
-          <>
-          <div className="acct">
-            <button className="tb-ico" aria-expanded={acct} aria-haspopup="true" aria-label="החשבון שלי" onClick={() => setAcct(!acct)}>
-              <Svg html={ICON.user} />
-              <i className="on-dot" aria-hidden="true" />
-            </button>
-            {acct && (
-              <div className="acct-menu" role="menu">
-                <p>
-                  שלום, <b>{props.customerName}</b>
-                </p>
-                <Link role="menuitem" href="/orders">
-                  ההזמנות שלי
-                </Link>
-                <form action={logoutAction}>
-                  <button role="menuitem">יציאה</button>
-                </form>
+            <>
+              <div className="acct">
+                <button className="tb-ico" aria-expanded={acct} aria-haspopup="true" aria-label="החשבון שלי" onClick={() => setAcct(!acct)}>
+                  <Svg html={ICON.user} />
+                  <i className="on-dot" aria-hidden="true" />
+                </button>
+                {acct && (
+                  <div className="acct-menu" role="menu">
+                    <p>
+                      שלום, <b>{props.customerName}</b>
+                    </p>
+                    <Link role="menuitem" href="/orders">
+                      ההזמנות שלי
+                    </Link>
+                    <form action={logoutAction}>
+                      <button role="menuitem">יציאה</button>
+                    </form>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-          {props.onCart ? (
-            <button className="tb-ico cart-btn" aria-label={`העגלה: ${n} קרטונים`} onClick={props.onCart}>
-              <Svg html={ICON.bag} />
-              {n > 0 && <span className="badge">{n}</span>}
-            </button>
-          ) : (
-            <Link className="tb-ico cart-btn" aria-label={`העגלה: ${n} קרטונים`} href="/?cart=1">
-              <Svg html={ICON.bag} />
-              {n > 0 && <span className="badge">{n}</span>}
-            </Link>
-          )}
-          </>
+              {props.onCart ? (
+                <button className="tb-ico cart-btn" aria-label={`העגלה: ${n} קרטונים`} onClick={props.onCart}>
+                  <Svg html={ICON.bag} />
+                  {n > 0 && <span className="badge">{n}</span>}
+                </button>
+              ) : (
+                <Link className="tb-ico cart-btn" aria-label={`העגלה: ${n} קרטונים`} href="/?cart=1">
+                  <Svg html={ICON.bag} />
+                  {n > 0 && <span className="badge">{n}</span>}
+                </Link>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -110,7 +128,7 @@ export default function CustomerHeader(props: {
         </div>
       )}
       {menu && props.cats && (
-        <nav className="menu-panel" aria-label="תפריט ראשי">
+        <nav className="menu-panel" aria-label="תפריט ראשי" ref={menuRef}>
           {props.cats.map((c) => (
             <button key={c} onClick={() => (props.onCat?.(c), setMenu(false))}>
               {c}
