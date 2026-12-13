@@ -18,12 +18,12 @@ async function main() {
     const photo = existsSync(join(__dirname, '..', 'public', 'photos', `${r.sku}.jpg`)) ? `/photos/${r.sku}.jpg` : null;
     await db.product.upsert({
       where: { sku: r.sku },
-      update: { name: r.name, desc: r.desc || null, category: r.cat || 'ללא קטגוריה', sensitivity: r.sens || 'בינוני', photo },
+      update: { name: r.name, desc: r.desc || null, category: r.cat || 'תוספות', sensitivity: r.sens || 'בינוני', photo },
       create: {
         sku: r.sku,
         name: r.name,
         desc: r.desc || null,
-        category: r.cat || 'ללא קטגוריה',
+        category: r.cat || 'תוספות',
         sensitivity: r.sens || 'בינוני',
         photo,
         sort: i,

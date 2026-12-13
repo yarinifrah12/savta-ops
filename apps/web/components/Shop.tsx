@@ -16,9 +16,9 @@ const CAT_STYLE: Record<string, [string, string]> = {
   עוף: ['#F7E6D2', '#8A4B12'],
   דג: ['#DDE8F0', '#2F5A85'],
   רטבים: ['#EFE3EC', '#6B3560'],
-  'ללא קטגוריה': ['#EEE8E0', '#5C5048'],
+  תוספות: ['#EEE8E0', '#5C5048'],
 };
-const CAT_PHOTO: Record<string, string> = { פחמימה: '003', ירקנית: '018', בשר: '029', עוף: '039', דג: '050', רטבים: '062' };
+const CAT_PHOTO: Record<string, string> = { פחמימה: '003', ירקנית: '018', בשר: '029', עוף: '039', דג: '050', רטבים: '062', תוספות: '058' };
 const Svg = ({ html }: { html: string }) => <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: html }} />;
 
 export function Stepper({ id, q, sm, label }: { id: string; q: number; sm?: boolean; label: string }) {
@@ -49,10 +49,14 @@ export function Stepper({ id, q, sm, label }: { id: string; q: number; sm?: bool
 }
 
 function ProductCard({ p, q, fav, onFav, blocked, guest }: { p: ShopProduct; q: number; fav: boolean; onFav: () => void; blocked: boolean; guest?: boolean }) {
-  const [bg, ink] = CAT_STYLE[p.category] || CAT_STYLE['ללא קטגוריה'];
+  const [bg, ink] = CAT_STYLE[p.category] || CAT_STYLE['תוספות'];
   const isBlocked = blocked && !q;
   return (
-    <article className={`pcard ${q ? 'in' : ''} ${isBlocked ? 'blocked' : ''}`} style={{ ['--tile-bg' as string]: bg, ['--tile-ink' as string]: ink }} aria-label={p.name}>
+    <article
+      className={`pcard ${q ? 'in' : ''} ${isBlocked ? 'blocked' : ''}`}
+      style={{ ['--tile-bg' as string]: bg, ['--tile-ink' as string]: ink }}
+      aria-label={p.name}
+    >
       <div className={`pimg ${p.photo ? 'has' : 'ph'}`}>
         {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" decoding="async" /> : null}
         {p.sensitivity === 'גבוהה' && <span className="ribbon">רגישות גבוהה</span>}
@@ -144,7 +148,10 @@ export default function Shop(props: {
   const term = q.trim();
   const results = term ? props.products.filter((p) => p.name.includes(term) || p.sku.includes(term)) : [];
   const recent = props.recent.map((id) => byId[id]).filter(Boolean);
-  const favList = [...favs].filter((id) => !props.recent.includes(id)).map((id) => byId[id]).filter(Boolean);
+  const favList = [...favs]
+    .filter((id) => !props.recent.includes(id))
+    .map((id) => byId[id])
+    .filter(Boolean);
   const n = cartonsOf(c);
   const lineIds = Object.keys(c.lines).filter((id) => byId[id]);
 
@@ -168,7 +175,9 @@ export default function Shop(props: {
             <div className="gate-in">
               <div>
                 <h2 id="gt">{props.guest.staff ? 'תצוגת החנות, כמו שלקוח רואה' : 'הזמנות לעסקים בלבד'}</h2>
-                <p>{props.guest.staff ? 'את/ה מחובר/ת כצוות, לכן אי אפשר להוסיף לעגלה מכאן.' : 'כדי להזמין צריך להתחבר. עסק שעוד אין לו חשבון? נשמח לפתוח לכם.'}</p>
+                <p>
+                  {props.guest.staff ? 'את/ה מחובר/ת כצוות, לכן אי אפשר להוסיף לעגלה מכאן.' : 'כדי להזמין צריך להתחבר. עסק שעוד אין לו חשבון? נשמח לפתוח לכם.'}
+                </p>
               </div>
               <Link className="gate-btn" href={props.guest.staff ? '/admin' : '/login'}>
                 {props.guest.staff ? 'חזרה לניהול' : 'כניסה'}
@@ -179,7 +188,12 @@ export default function Shop(props: {
           <section className="gate set" aria-label="פרטי אספקה">
             <div className="gate-in">
               <div>
-                <h2>אספקה ב־{new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(new Date(`${c.delivery.date}T00:00:00Z`))}</h2>
+                <h2>
+                  אספקה ב־
+                  {new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(
+                    new Date(`${c.delivery.date}T00:00:00Z`),
+                  )}
+                </h2>
                 <p>
                   <span dir="ltr">{c.delivery.window}</span> · {c.delivery.name}
                 </p>
@@ -217,20 +231,24 @@ export default function Shop(props: {
                 המטבח של סבתא
               </h2>
               <div className="coll" role="group" aria-label="קטגוריות">
-                {cats
-                  .filter((x) => x !== 'ללא קטגוריה')
-                  .map((cat) => (
-                    <button key={cat} className="coll-card" aria-expanded={openCat === cat} aria-controls="cat-open" onClick={() => openCategory(openCat === cat ? null : cat)}>
-                      {CAT_PHOTO[cat] && (
-                        <div className="coll-img">
-                          <img src={`/photos/${CAT_PHOTO[cat]}.jpg`} alt="" loading="lazy" />
-                        </div>
-                      )}
-                      <span className="coll-pill">
-                        {cat} <span>{props.products.filter((p) => p.category === cat).length} מנות</span>
-                      </span>
-                    </button>
-                  ))}
+                {cats.map((cat) => (
+                  <button
+                    key={cat}
+                    className="coll-card"
+                    aria-expanded={openCat === cat}
+                    aria-controls="cat-open"
+                    onClick={() => openCategory(openCat === cat ? null : cat)}
+                  >
+                    {CAT_PHOTO[cat] && (
+                      <div className="coll-img">
+                        <img src={`/photos/${CAT_PHOTO[cat]}.jpg`} alt="" loading="lazy" />
+                      </div>
+                    )}
+                    <span className="coll-pill">
+                      {cat} <span>{props.products.filter((p) => p.category === cat).length} מנות</span>
+                    </span>
+                  </button>
+                ))}
               </div>
               {openCat && (
                 <section className="cat-open" id="cat-open" aria-labelledby="cat-open-h">
