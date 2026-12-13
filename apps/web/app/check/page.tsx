@@ -85,6 +85,9 @@ export default async function CheckList({ searchParams }: { searchParams: Promis
               <th>CPET</th>
               <th>נבדקו</th>
               <th>מצב</th>
+              <th>
+                <span className="sr-only">פעולה</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -107,6 +110,13 @@ export default async function CheckList({ searchParams }: { searchParams: Promis
                     {done}/{total}
                   </td>
                   <td>{o.status === 'IN_TRANSIT' ? 'יצאה' : done === total ? 'מוכנה ליציאה' : STATUS_HE[o.status]}</td>
+                  <td>
+                    {o.status !== 'IN_TRANSIT' && (
+                      <Link className="btn sm" href={`/check/${o.id}`}>
+                        {done === 0 ? 'התחלת בדיקה' : done < total ? 'המשך בדיקה' : 'סיום ויציאה'}
+                      </Link>
+                    )}
+                  </td>
                 </tr>
               );
             })}
