@@ -1,9 +1,8 @@
-import AutoSubmit from '@/components/AutoSubmit';
 import Link from 'next/link';
 import { currentUser } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { orderDays, validIso } from '@/lib/admin-q';
-import { fmtDate } from '@/lib/orders';
+import { dayStrip, orderDays, validIso } from '@/lib/admin-q';
+import DayStrip from '@/components/DayStrip';
 import { cpetNeed } from '@/lib/factory';
 import { cpetScanAction, cpetUndoAction } from '@/app/actions/factory';
 import ScanBox from '@/components/ScanBox';
@@ -18,6 +17,7 @@ export default async function CpetStation({ searchParams }: { searchParams: Prom
   const me = await currentUser();
   const days = await orderDays();
   const day = validIso(sp.d) || days[0];
+  const { list: strip, info: stripInfo } = await dayStrip(day);
   const need = day ? await cpetNeed(day) : new Map();
   const units = day
     ? await db.cpetUnit.findMany({
@@ -41,23 +41,13 @@ export default async function CpetStation({ searchParams }: { searchParams: Prom
     <>
       <div className="adm-bar">
         <h1>תחנת CPET</h1>
-        <form method="get" className="inline-form">
-          <label htmlFor="d">אספקה</label>
-          <select id="d" name="d" defaultValue={day}>
-            {days.map((x) => (
-              <option key={x} value={x}>
-                {fmtDate(x)}
-              </option>
-            ))}
-          </select>
-          <AutoSubmit />
-        </form>
         {day && (
           <Link className="btn-ghost sm" href={`/factory/cpet/labels?d=${day}`}>
             הדפסת מדבקות CPET
           </Link>
         )}
       </div>
+      <DayStrip list={strip} info={stripInfo} day={day} base="/factory/cpet" />
       <p className="muted">כל יחידת CPET נסרקת פעם אחת. הכמות מצטברת לכל מנה, מכל ההזמנות המאושרות של יום האספקה.</p>
       {!day || rows.length === 0 ? (
         <p className="empty-state">אין הזמנות מאושרות ליום הזה.</p>

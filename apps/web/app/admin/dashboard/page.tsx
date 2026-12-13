@@ -1,7 +1,7 @@
-import AutoSubmit from '@/components/AutoSubmit';
 import Link from 'next/link';
 import { db } from '@/lib/db';
-import { orderDays, validIso } from '@/lib/admin-q';
+import { dayStrip, orderDays, validIso } from '@/lib/admin-q';
+import DayStrip from '@/components/DayStrip';
 import { fmtDate, orderNo, STATUS_HE } from '@/lib/orders';
 import { orderAction } from '@/app/actions/admin';
 
@@ -17,6 +17,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const days = await orderDays();
   const day = validIso(sp.d) || days[0];
+  const { list: strip, info: stripInfo } = await dayStrip(day);
   const dayDate = day ? new Date(`${day}T00:00:00Z`) : null;
   const since = new Date(Date.now() - 30 * 86400000);
 
@@ -104,18 +105,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <>
       <div className="adm-bar">
         <h1>מרכז שליטה</h1>
-        <form method="get" className="inline-form">
-          <label htmlFor="d">יום אספקה</label>
-          <select id="d" name="d" defaultValue={day}>
-            {days.map((x) => (
-              <option key={x} value={x}>
-                {fmtDate(x)}
-              </option>
-            ))}
-          </select>
-          <AutoSubmit />
-        </form>
       </div>
+      <DayStrip list={strip} info={stripInfo} day={day} base="/admin/dashboard" />
 
       <div className="kpis" style={{ marginBottom: 18 }}>
         {kpi('ממתינות לאישור', pendingAll.length, pendingAll.length ? 'מכל ימי האספקה' : 'הכול מאושר', '#queue', pendingAll.length > 0)}

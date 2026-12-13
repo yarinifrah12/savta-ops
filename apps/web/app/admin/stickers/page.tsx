@@ -1,8 +1,9 @@
 import AutoSubmit from '@/components/AutoSubmit';
 import { currentUser } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { orderDays, stickerSettings, validIso } from '@/lib/admin-q';
-import { fmtDate, isoOf, israelNow } from '@/lib/orders';
+import { dayStrip, orderDays, stickerSettings, validIso } from '@/lib/admin-q';
+import DayStrip from '@/components/DayStrip';
+import { isoOf, israelNow } from '@/lib/orders';
 import { saveStickerSettings } from '@/app/actions/admin';
 import Link from 'next/link';
 import PrintButton from '@/components/PrintButton';
@@ -34,6 +35,7 @@ export default async function Stickers({
   const me = await currentUser();
   const [days, s] = await Promise.all([orderDays(), stickerSettings()]);
   const day = validIso(sp.d) || days[0];
+  const { list: strip, info: stripInfo } = await dayStrip(day);
   const sheet = sp.sheet === 'a4' || sp.sheet === 'roll' ? sp.sheet : s.sheet;
   const prodDate = validIso(sp.p) || isoOf(israelNow());
   const lines = day
@@ -143,17 +145,9 @@ export default async function Stickers({
           דף A4 (כל המדבקות יחד)
         </Link>
       </div>
+      <DayStrip list={strip} info={stripInfo} day={day} base="/admin/stickers" />
       <form method="get" className="card-box inline-form no-print" style={{ marginBottom: 14 }}>
-        <div className="fld">
-          <label htmlFor="d">יום אספקה</label>
-          <select id="d" name="d" defaultValue={day}>
-            {days.map((x) => (
-              <option key={x} value={x}>
-                {fmtDate(x)}
-              </option>
-            ))}
-          </select>
-        </div>
+        {day && <input type="hidden" name="d" value={day} />}
         <div className="fld">
           <label htmlFor="p">תאריך על המדבקה</label>
           <input id="p" name="p" type="date" defaultValue={prodDate} />

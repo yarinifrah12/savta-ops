@@ -1,13 +1,14 @@
-import AutoSubmit from '@/components/AutoSubmit';
 import Link from 'next/link';
 import { db } from '@/lib/db';
-import { orderDays, validIso } from '@/lib/admin-q';
-import { fmtDate, orderNo, STATUS_HE } from '@/lib/orders';
+import { dayStrip, orderDays, validIso } from '@/lib/admin-q';
+import DayStrip from '@/components/DayStrip';
+import { orderNo, STATUS_HE } from '@/lib/orders';
 
 export default async function CheckList({ searchParams }: { searchParams: Promise<{ d?: string; done?: string }> }) {
   const sp = await searchParams;
   const days = await orderDays();
   const day = validIso(sp.d) || days[0];
+  const { list: strip, info: stripInfo } = await dayStrip(day);
   const orders = day
     ? await db.order.findMany({
         where: { deliveryDate: new Date(`${day}T00:00:00Z`), status: { in: ['IN_PRODUCTION', 'READY_TO_SHIP', 'IN_TRANSIT'] } },
@@ -25,19 +26,7 @@ export default async function CheckList({ searchParams }: { searchParams: Promis
           ההזמנה נבדקה ויצאה לדרך.
         </p>
       )}
-      <form method="get" className="card-box inline-form" style={{ marginBottom: 14 }}>
-        <div className="fld">
-          <label htmlFor="d">יום אספקה</label>
-          <select id="d" name="d" defaultValue={day}>
-            {days.map((x) => (
-              <option key={x} value={x}>
-                {fmtDate(x)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <AutoSubmit />
-      </form>
+      <DayStrip list={strip} info={stripInfo} day={day} base="/check" />
       {orders.length > 0 && (
         <details className="card-box" style={{ marginBottom: 14 }}>
           <summary>

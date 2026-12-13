@@ -187,3 +187,41 @@ a.chip[aria-pressed='true'] { color: #fff; }
 .prod-table tfoot th { background: none; color: var(--ink); }
 .ord-head .end .btn, .ord-head .end .btn-ghost { white-space: nowrap; }
 .ord-head .end .btn { padding-inline: 18px; width: auto; min-width: 0; }
+
+/* every select / date / number field gets the same look as the form fields (zero specificity, so specific rules still win) */
+:where(select, input[type='date'], input[type='number'], input[type='search'], input[type='text'], input[type='email'], input[type='tel']) {
+  font: inherit; font-size: 16px; color: var(--ink); min-height: 44px; border: 1px solid var(--input-line); border-radius: var(--r-md); background-color: var(--surface); padding: 0 12px;
+}
+:where(select) {
+  appearance: none; -webkit-appearance: none; padding-inline-end: 36px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236b5446' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: left 12px center;
+}
+:where(select, input):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; border-color: var(--brand); }
+
+/* filter card + status tabs + table card (owner's reference, 2026-12-13) */
+.filter-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg, 14px); box-shadow: 0 1px 3px rgb(60 30 10 / 0.06); padding: 18px 20px 14px; margin-bottom: 16px; }
+.fc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.fc-fld { display: grid; gap: 6px; min-width: 0; }
+.fc-fld label { font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.fc-fld :is(input, select) { width: 100%; }
+.fc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 14px; }
+.fc-actions .btn, .fc-actions .btn-ghost { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding-inline: 20px; min-height: 42px; }
+.fc-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
+.status-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; width: fit-content; max-width: 100%; margin: 0 auto 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg, 14px); padding: 6px; box-shadow: 0 1px 3px rgb(60 30 10 / 0.06); }
+.status-tabs a { padding: 8px 14px; border-radius: var(--r-md); color: var(--ink-2); text-decoration: none; font-weight: 600; font-size: 15px; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.status-tabs a b { font-weight: 600; color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.status-tabs a:hover { background: var(--surface-2); }
+.status-tabs a[aria-current='page'] { background: var(--info-soft); color: var(--info); }
+.status-tabs a[aria-current='page'] b { color: var(--info); }
+.table-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg, 14px); box-shadow: 0 1px 3px rgb(60 30 10 / 0.06); overflow: hidden; }
+.tc-search { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.tc-search input { flex: 0 1 320px; min-width: 200px; padding-inline-end: 40px; }
+.tc-search-btn { margin-inline-start: -48px; width: 40px; height: 40px; border: 0; background: none; color: var(--ink-3); display: grid; place-items: center; border-radius: var(--r-md); }
+.tc-count { margin-inline-start: auto; font-size: 14px; }
+.tc-active { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.fchip { display: inline-flex; align-items: center; gap: 6px; background: var(--success-soft); color: var(--success); border-radius: 999px; padding: 4px 12px; font-size: 14px; text-decoration: none; min-height: 32px; }
+.fchip:hover { filter: brightness(0.97); }
+.tc-clear { margin-inline-start: auto; color: var(--danger); font-size: 14px; }
+.table-card .table-scroll, .table-card .adm-table { border: 0; border-radius: 0; box-shadow: none; margin: 0; }
+.table-card .empty-state { margin: 16px; }

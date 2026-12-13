@@ -1,8 +1,8 @@
-import AutoSubmit from '@/components/AutoSubmit';
 import Link from 'next/link';
 import { db } from '@/lib/db';
-import { orderDays, validIso } from '@/lib/admin-q';
-import { fmtDate, orderNo, STATUS_HE } from '@/lib/orders';
+import { dayStrip, orderDays, validIso } from '@/lib/admin-q';
+import DayStrip from '@/components/DayStrip';
+import { orderNo, STATUS_HE } from '@/lib/orders';
 import { PICK_STATUSES } from '@/lib/factory';
 
 /** Picking list: the orders of one delivery day and how many of their cartons are closed. */
@@ -10,6 +10,7 @@ export default async function PickList({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const days = await orderDays();
   const day = validIso(sp.d) || days[0];
+  const { list: strip, info: stripInfo } = await dayStrip(day);
   const orders = day
     ? await db.order.findMany({
         where: { deliveryDate: new Date(`${day}T00:00:00Z`), status: { in: [...PICK_STATUSES, 'IN_TRANSIT'] } },
@@ -21,18 +22,8 @@ export default async function PickList({ searchParams }: { searchParams: Promise
     <>
       <div className="adm-bar">
         <h1>ליקוט</h1>
-        <form method="get" className="inline-form">
-          <label htmlFor="d">אספקה</label>
-          <select id="d" name="d" defaultValue={day}>
-            {days.map((x) => (
-              <option key={x} value={x}>
-                {fmtDate(x)}
-              </option>
-            ))}
-          </select>
-          <AutoSubmit />
-        </form>
       </div>
+      <DayStrip list={strip} info={stripInfo} day={day} base="/factory/pick" />
       <p className="muted">קרטון = 4 CPET מאותה מנה ומאותו תאריך ייצור. הקרטון נסגר לבד בסריקה הרביעית, והמדבקה שלו יוצאת להדפסה.</p>
       {orders.length === 0 ? (
         <p className="empty-state">אין הזמנות מאושרות לליקוט ביום הזה.</p>
