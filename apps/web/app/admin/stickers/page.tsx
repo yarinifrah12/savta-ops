@@ -74,7 +74,12 @@ export default async function Stickers({
   const lw = sheet === 'a4' ? aw : s.w;
   const lh = sheet === 'a4' ? ah : s.h;
   const perPage = cols * rows;
-  const pages = sheet === 'a4' ? Array.from({ length: Math.ceil(lines.length / perPage) }, (_, i) => lines.slice(i * perPage, (i + 1) * perPage)) : [lines];
+  // label roll: `across` labels side by side, one row per printed page
+  const across = s.across;
+  const edge = 2; // liner edge on each side, mm
+  const rollW = +(across * s.w + (across - 1) * s.gap + 2 * edge).toFixed(1);
+  const per = sheet === 'a4' ? perPage : across;
+  const pages = Array.from({ length: Math.ceil(lines.length / per) }, (_, i) => lines.slice(i * per, (i + 1) * per));
   const back = `/admin/stickers?${new URLSearchParams({ ...(day ? { d: day } : {}), p: prodDate, ...(sp.dish ? { dish: sp.dish } : {}) })}`;
 
   return (
@@ -99,13 +104,16 @@ export default async function Stickers({
       `
           : `
         @media print {
-          @page { size: ${s.w}mm ${s.h}mm; margin: 0; }
+          @page { size: ${rollW}mm ${s.h}mm; margin: 0; }
           html, body { background: #fff !important; }
           .adm-wrap { padding: 0 !important; max-width: none !important; margin: 0 !important; }
-          .stk-sheet, .stk-roll { display: block !important; gap: 0 !important; padding: 0 !important; background: none !important; }
-          .stk { border: 0 !important; box-shadow: none !important; break-after: page; page-break-after: always; margin: 0 !important; }
-          .stk:last-child { break-after: auto; page-break-after: auto; }
+          .stk-sheet { display: block !important; padding: 0 !important; background: none !important; }
+          .stk-roll { box-shadow: none !important; margin: 0 !important; break-after: page; page-break-after: always; }
+          .stk-roll:last-child { break-after: auto; page-break-after: auto; }
+          .stk { border: 0 !important; box-shadow: none !important; margin: 0 !important; }
         }
+        .stk-sheet { display: grid; gap: 10px; justify-content: center; }
+        .stk-roll { display: grid; grid-template-columns: repeat(${across}, ${s.w}mm); column-gap: ${s.gap}mm; padding: 0 ${edge}mm; width: ${rollW}mm; height: ${s.h}mm; box-sizing: border-box; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.15); }
         .stk { width: ${s.w}mm; height: ${s.h}mm; }
       `}
       </style>
@@ -125,7 +133,7 @@ export default async function Stickers({
           aria-current={sheet === 'roll' ? 'true' : undefined}
           href={`/admin/stickers?${new URLSearchParams({ ...(day ? { d: day } : {}), p: prodDate, ...(sp.dish ? { dish: sp.dish } : {}), sheet: 'roll' })}`}
         >
-          מדפסת מדבקות (מדבקה אחת בכל פעם)
+          גליל במדפסת מדבקות
         </Link>
         <Link
           className={sheet === 'a4' ? 'btn sm' : 'btn-ghost sm'}
@@ -170,7 +178,7 @@ export default async function Stickers({
       <p className="hint no-print">
         {sheet === 'a4'
           ? `דף A4 מלא: ${perPage} מדבקות בדף (${cols} בשורה × ${rows} שורות, כל מדבקה ${aw}×${ah} מ״מ), צמודות זו לזו עם קו חיתוך דק. ${lines.length} מדבקות = ${pages.length} ${pages.length === 1 ? 'דף' : 'דפים'}. בחלון ההדפסה: גודל נייר A4, שוליים "ברירת מחדל", קנה מידה 100%, ולבטל "כותרות עליונות ותחתונות".`
-          : 'מדפסת מדבקות מדפיסה מדבקה אחת בכל פעם, ולכן בתצוגה המקדימה כל מדבקה היא "עמוד". בחלון ההדפסה: לבחור את מדפסת המדבקות, שוליים "ללא", קנה מידה 100%, ולבטל "כותרות עליונות ותחתונות".'}
+          : `גליל: ${across} מדבקות ${s.w}×${s.h} מ״מ בכל שורה, רווח ${s.gap} מ״מ ביניהן. כל שורה היא "עמוד" ברוחב ${rollW} מ״מ. בחלון ההדפסה: לבחור את מדפסת המדבקות, שוליים "ללא", קנה מידה 100%, ולבטל "כותרות עליונות ותחתונות". אם ההדפסה זזה הצידה, מתקנים את הרווח בהגדרות למטה.`}
       </p>
 
       {lines.length === 0 ? (
@@ -178,7 +186,11 @@ export default async function Stickers({
       ) : (
         <div className="stk-sheet">
           {pages.map((pg, pi) => (
-            <div className={sheet === 'a4' ? 'stk-page' : 'stk-roll'} key={pi} aria-label={sheet === 'a4' ? `דף ${pi + 1} מתוך ${pages.length}` : undefined}>
+            <div
+              className={sheet === 'a4' ? 'stk-page' : 'stk-roll'}
+              key={pi}
+              aria-label={sheet === 'a4' ? `דף ${pi + 1} מתוך ${pages.length}` : `שורה ${pi + 1}`}
+            >
               {pg.map((l) => {
                 const n = qty(l.cartons);
                 return (
@@ -221,11 +233,19 @@ export default async function Stickers({
             <input id="cols" name="cols" type="number" min={1} max={6} defaultValue={s.cols} dir="ltr" />
           </div>
           <div className="fld">
-            <label htmlFor="w">רוחב במדפסת מדבקות (מ״מ)</label>
+            <label htmlFor="across">מדבקות בשורה בגליל</label>
+            <input id="across" name="across" type="number" min={1} max={4} defaultValue={s.across} dir="ltr" />
+          </div>
+          <div className="fld">
+            <label htmlFor="gap">רווח בין מדבקות בגליל (מ״מ)</label>
+            <input id="gap" name="gap" type="number" min={0} max={20} step={0.5} defaultValue={s.gap} dir="ltr" />
+          </div>
+          <div className="fld">
+            <label htmlFor="w">רוחב מדבקה בגליל (מ״מ)</label>
             <input id="w" name="w" type="number" min={20} max={150} defaultValue={s.w} dir="ltr" />
           </div>
           <div className="fld">
-            <label htmlFor="h">גובה במדפסת מדבקות (מ״מ)</label>
+            <label htmlFor="h">גובה מדבקה בגליל (מ״מ)</label>
             <input id="h" name="h" type="number" min={15} max={150} defaultValue={s.h} dir="ltr" />
           </div>
           <div className="fld">
