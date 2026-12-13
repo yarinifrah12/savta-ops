@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { currentUser } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { fmtDate, isoOf, orderNo, STATUS_HE } from '@/lib/orders';
-import { cartonCode, CPET_PER_CARTON, ddmmyyyy, PICK_STATUSES } from '@/lib/factory';
+import { cartonCode, CPET_PER_CARTON, ddmmyyyy, dnReady, PICK_STATUSES } from '@/lib/factory';
+import DnForm from '@/components/DnForm';
 import { breakCartonAction, pickScanAction } from '@/app/actions/factory';
 import ScanBox from '@/components/ScanBox';
 import UndoForm from '../../cpet/UndoForm';
@@ -12,8 +13,9 @@ const kg = (n: unknown) => (n == null ? '—' : Number(n).toLocaleString('he-IL'
 const SRC: Record<string, string> = { actual: 'נשקל', target: 'לפי משקל יעד', mixed: 'חלקי' };
 
 /** Picking one order: scan CPET units into cartons of 4. Shows the open carton, every closed carton and its label. */
-export default async function PickOrder({ params }: { params: Promise<{ id: string }> }) {
+export default async function PickOrder({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string; ok?: string }> }) {
   const { id } = await params;
+  const sp = await searchParams;
   const me = await currentUser();
   const o = await db.order.findUnique({
     where: { id },
@@ -44,7 +46,8 @@ export default async function PickOrder({ params }: { params: Promise<{ id: stri
     const inOpen = open?.productId === l.productId ? open.units.length : 0;
     const needUnits = (l.cartons - done) * CPET_PER_CARTON - inOpen;
     const f = freeBy.get(l.productId) || 0;
-    if (needUnits > 0 && f < needUnits) alerts.push(`חסרות ${needUnits - f} יחידות CPET סרוקות של ${l.product.name} (יש ${f}, צריך ${needUnits}). קודם סורקים אותן בתחנת ה־CPET.`);
+    if (needUnits > 0 && f < needUnits)
+      alerts.push(`חסרות ${needUnits - f} יחידות CPET סרוקות של ${l.product.name} (יש ${f}, צריך ${needUnits}). קודם סורקים אותן בתחנת ה־CPET.`);
   }
 
   return (
@@ -80,6 +83,13 @@ export default async function PickOrder({ params }: { params: Promise<{ id: stri
           <small>{open ? `${open.product.name} · ייצור ${ddmmyyyy(open.prodDate)}` : 'הסריקה הבאה פותחת קרטון'}</small>
         </div>
       </div>
+      {dnReady(o, closed.length, total) ? (
+        <DnForm orderId={o.id} value={o.dnNumbers} back="pick" msg={sp.e || (sp.ok === 'dn' ? 'ok' : undefined)} />
+      ) : o.dnNumbers ? (
+        <p className="muted">
+          מס׳ תעודת משלוח: <b dir="ltr">{o.dnNumbers}</b>
+        </p>
+      ) : null}
       {alerts.map((a) => (
         <p key={a} className="form-msg err" role="status">
           {a}
@@ -181,7 +191,11 @@ export default async function PickOrder({ params }: { params: Promise<{ id: stri
                         </Link>
                       ))}
                   </td>
-                  <td>{isStaff && can && !c.checkedAt && <UndoForm action={breakCartonAction} code={c.id} field="cartonId" label="פירוק" confirm="פירוק הקרטון" />}</td>
+                  <td>
+                    {isStaff && can && !c.checkedAt && (
+                      <UndoForm action={breakCartonAction} code={c.id} field="cartonId" label="פירוק" confirm="פירוק הקרטון" />
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

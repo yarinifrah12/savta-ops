@@ -36,6 +36,7 @@ export default async function PickList({ searchParams }: { searchParams: Promise
               <th>קרטונים</th>
               <th>CPET</th>
               <th>נסגרו</th>
+              <th>ת. משלוח</th>
               <th>מצב</th>
             </tr>
           </thead>
@@ -60,7 +61,18 @@ export default async function PickList({ searchParams }: { searchParams: Promise
                       {closed}/{total}
                     </b>
                   </td>
-                  <td>{['PACKED', 'IN_TRANSIT'].includes(o.status) ? 'יצאה' : closed >= total ? 'הליקוט הושלם' : o.cancelRequested ? 'בקשת ביטול' : STATUS_HE[o.status]}</td>
+                  <td dir="ltr">
+                    {o.dnNumbers || (closed >= total || (o.status !== 'APPROVED' && o.status !== 'IN_PRODUCTION') ? <span className="muted">חסר</span> : '—')}
+                  </td>
+                  <td>
+                    {['PACKED', 'IN_TRANSIT'].includes(o.status)
+                      ? 'יצאה'
+                      : closed >= total
+                        ? 'הליקוט הושלם'
+                        : o.cancelRequested
+                          ? 'בקשת ביטול'
+                          : STATUS_HE[o.status]}
+                  </td>
                 </tr>
               );
             })}

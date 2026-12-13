@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { requireChecker, requireStaff } from '@/lib/auth';
-import { breakCarton, pickScan, scanCpet, undoCpet, type ScanResult } from '@/lib/factory';
+import { breakCarton, dnReady, pickScan, scanCpet, undoCpet, type ScanResult } from '@/lib/factory';
 
 const iso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const id = z.string().min(1).max(40);
@@ -80,4 +80,33 @@ export async function reserveCpetLabels(form: FormData) {
   }
   await db.auditLog.create({ data: { action: 'cpet.labels', actorId: u.id, target: day, detail: parts.join(',') } });
   redirect(`/factory/cpet/labels?d=${day}&p=${prod}&b=${parts.join(',')}`);
+}
+
+/** Saves the delivery note number(s) from the accounting system once picking is complete. */
+export async function setDnAction(form: FormData) {
+  const u = await requireChecker();
+  const orderId = id.safeParse(form.get('orderId'));
+  if (!orderId.success) redirect('/factory/pick');
+  const back = String(form.get('back') || '') === 'admin' ? `/admin/orders/${orderId.data}` : `/factory/pick/${orderId.data}`;
+  const raw = z.string().trim().min(1).max(200).safeParse(form.get('dnNumbers'));
+  if (!raw.success) redirect(`${back}?e=dn`);
+  const dn = raw.data
+    .split(/[,\s]+/)
+    .filter(Boolean)
+    .join(', ');
+  const o = await db.order.findUnique({
+    where: { id: orderId.data },
+    include: { lines: { select: { cartons: true } }, cartons: { select: { closedAt: true } } },
+  });
+  if (!o) redirect('/factory/pick');
+  const total = o.lines.reduce((s, l) => s + l.cartons, 0);
+  const closed = o.cartons.filter((c) => c.closedAt).length;
+  if (!dnReady(o, closed, total)) redirect(`${back}?e=dnwait`);
+  if (o.dnNumbers === dn) redirect(back);
+  await db.order.update({ where: { id: o.id }, data: { dnNumbers: dn } });
+  await db.orderEvent.create({ data: { orderId: o.id, actorId: u.id, action: 'dn', detail: `${o.dnNumbers ? 'עודכן' : 'הוזן'} מס׳ תעודת משלוח ${dn}` } });
+  await db.auditLog.create({ data: { action: 'order.dn', actorId: u.id, target: o.id, detail: dn } });
+  revalidatePath('/factory/pick', 'layout');
+  revalidatePath('/admin', 'layout');
+  redirect(`${back}?ok=dn`);
 }

@@ -40,6 +40,11 @@ export default async function DriverPage({ searchParams }: { searchParams: Promi
                 <b>{o.customer.name}</b>
                 <span className="muted">{orderNo(o.number)}</span>
               </div>
+              {o.dnNumbers && (
+                <div>
+                  תעודת משלוח: <b dir="ltr">{o.dnNumbers}</b>
+                </div>
+              )}
               <div className="drv-addr">
                 {o.site.name} · {o.site.address}
                 {o.site.city ? `, ${o.site.city}` : ''}

@@ -3,29 +3,32 @@ import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
 import { fmtDate, isoOf, nextStatus, orderNo, STATUS_HE } from '@/lib/orders';
 import { closeOrder, orderAction } from '@/app/actions/admin';
+import { dnReady } from '@/lib/factory';
+import DnForm from '@/components/DnForm';
 
 const ACT_HE: Record<string, string> = {
   created: 'ההזמנה נשלחה',
   advance: 'קידום סטטוס',
   reject: 'נדחתה',
   cancel_requested: 'הלקוח ביקש ביטול',
+  dn: 'תעודת משלוח',
   cancel_ok: 'הביטול אושר',
   cancel_no: 'בקשת הביטול נדחתה',
   checked: 'בדיקת יציאה הושלמה',
   closed: 'התהליך נסגר',
 };
-const fmtTime = (d: Date) =>
-  new Intl.DateTimeFormat('he-IL', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Jerusalem' }).format(d);
+const fmtTime = (d: Date) => new Intl.DateTimeFormat('he-IL', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Jerusalem' }).format(d);
 
-export default async function AdminOrder({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string }> }) {
+export default async function AdminOrder({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string; ok?: string }> }) {
   const { id } = await params;
-  const { e } = await searchParams;
+  const { e, ok } = await searchParams;
   const o = await db.order.findUnique({
     where: { id },
     include: {
       customer: true,
       site: true,
       lines: { include: { product: true }, orderBy: { product: { sku: 'asc' } } },
+      cartons: { select: { closedAt: true } },
       events: { orderBy: { createdAt: 'asc' } },
     },
   });
@@ -71,13 +74,16 @@ export default async function AdminOrder({ params, searchParams }: { params: Pro
           <Link className="btn" href={`/check/${o.id}`}>
             לבדיקת יציאה ({o.lines.reduce((s, l) => s + l.checkedCartons, 0)}/{c})
           </Link>
-        ) : nx && !o.cancelRequested && (
-          <form action={orderAction}>
-            {hidden}
-            <button className="btn" name="act" value="advance" data-testid="approve-order">
-              {o.status === 'PENDING_APPROVAL' ? 'אישור ההזמנה' : `העברה ל"${STATUS_HE[nx]}"`}
-            </button>
-          </form>
+        ) : (
+          nx &&
+          !o.cancelRequested && (
+            <form action={orderAction}>
+              {hidden}
+              <button className="btn" name="act" value="advance" data-testid="approve-order">
+                {o.status === 'PENDING_APPROVAL' ? 'אישור ההזמנה' : `העברה ל"${STATUS_HE[nx]}"`}
+              </button>
+            </form>
+          )
         )}
         {o.status === 'PENDING_APPROVAL' && (
           <form action={orderAction} className="inline-form">
@@ -92,13 +98,20 @@ export default async function AdminOrder({ params, searchParams }: { params: Pro
           </form>
         )}
       </div>
+      {dnReady(o, o.cartons.filter((x) => x.closedAt).length, c) && (
+        <DnForm orderId={o.id} value={o.dnNumbers} back="admin" msg={e?.startsWith('dn') ? e : ok === 'dn' ? 'ok' : undefined} />
+      )}
       {o.closedAt ? (
         <div className="card-box" style={{ marginBottom: 14 }}>
           <dl className="kv">
             <dt>מספר חשבונית</dt>
-            <dd dir="ltr" style={{ textAlign: 'right' }}>{o.invoiceNo}</dd>
+            <dd dir="ltr" style={{ textAlign: 'right' }}>
+              {o.invoiceNo}
+            </dd>
             <dt>תעודות משלוח</dt>
-            <dd dir="ltr" style={{ textAlign: 'right' }}>{o.dnNumbers}</dd>
+            <dd dir="ltr" style={{ textAlign: 'right' }}>
+              {o.dnNumbers}
+            </dd>
           </dl>
         </div>
       ) : (
@@ -112,9 +125,11 @@ export default async function AdminOrder({ params, searchParams }: { params: Pro
             </div>
             <div className="fld">
               <label htmlFor="dns">מספרי תעודות משלוח</label>
-              <input id="dns" name="dnNumbers" required maxLength={200} dir="ltr" placeholder="למשל 5012, 5013" />
+              <input id="dns" name="dnNumbers" required maxLength={200} dir="ltr" defaultValue={o.dnNumbers || ''} placeholder="למשל 5012, 5013" />
             </div>
-            <button className="btn" data-testid="close-order">סגירה</button>
+            <button className="btn" data-testid="close-order">
+              סגירה
+            </button>
             {e === 'close' && <p className="form-msg err">צריך למלא מספר חשבונית ולפחות מספר תעודת משלוח אחד.</p>}
           </form>
         )

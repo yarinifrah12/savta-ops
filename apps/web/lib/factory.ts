@@ -14,6 +14,12 @@ import { isoOf, israelNow } from './orders';
  */
 export const CPET_PER_CARTON = 4;
 export const PICK_STATUSES = ['APPROVED', 'IN_PRODUCTION', 'READY_TO_SHIP'];
+const AFTER_PICK = ['READY_TO_SHIP', 'PACKED', 'IN_TRANSIT', 'DELIVERED'];
+/** The delivery note number (from the accounting system) can be entered once picking is done: every carton closed, or the order already past picking. */
+export function dnReady(o: { status: string; closedAt: Date | null; cancelRequested: Date | null }, closedCartons: number, totalCartons: number) {
+  if (o.closedAt || o.cancelRequested) return false;
+  return AFTER_PICK.includes(o.status) || (PICK_STATUSES.includes(o.status) && totalCartons > 0 && closedCartons >= totalCartons);
+}
 const NEED_STATUSES = PICK_STATUSES;
 
 export type ScanResult = { ok: boolean; msg: string; cartonId?: string };
@@ -25,7 +31,10 @@ const kgTxt = (n: number) => n.toLocaleString('he-IL', { maximumFractionDigits: 
 
 /** "003-261109-0001" → dish SKU, production date, running number. */
 export function parseCpet(raw: string): { sku: string; prodDate: Date; prodIso: string } | null {
-  const m = raw.trim().toUpperCase().match(/^(\d{3})-(\d{2})(\d{2})(\d{2})-(\d{4})$/);
+  const m = raw
+    .trim()
+    .toUpperCase()
+    .match(/^(\d{3})-(\d{2})(\d{2})(\d{2})-(\d{4})$/);
   if (!m) return null;
   const [y, mo, d] = [2000 + Number(m[2]), Number(m[3]), Number(m[4])];
   const dt = new Date(Date.UTC(y, mo - 1, d));
@@ -119,14 +128,14 @@ export async function pickScan(orderId: string, raw: string, userId: string): Pr
     const line = o.lines.find((l) => l.productId === unit.productId);
     if (!line) return { ok: false, msg: `${unit.product.name} לא בהזמנה הזו` };
     const open = await tx.carton.findFirst({ where: { orderId: o.id, closedAt: null }, include: { units: true, product: true } });
-    if (open && open.productId !== unit.productId)
-      return { ok: false, msg: `מוצר שונה: הקרטון הפתוח הוא ${open.product.name}. סוגרים אותו לפני מנה אחרת` };
+    if (open && open.productId !== unit.productId) return { ok: false, msg: `מוצר שונה: הקרטון הפתוח הוא ${open.product.name}. סוגרים אותו לפני מנה אחרת` };
     if (open && isoOf(open.prodDate) !== isoOf(unit.prodDate))
       return { ok: false, msg: `תאריך ייצור שונה: הקרטון הפתוח מ־${ddmmyyyy(open.prodDate)}, היחידה מ־${ddmmyyyy(unit.prodDate)}` };
     const closedOfDish = await tx.carton.count({ where: { orderId: o.id, productId: unit.productId, closedAt: { not: null } } });
-    if (!open && closedOfDish >= line.cartons)
-      return { ok: false, msg: `כל ${line.cartons} הקרטונים של ${unit.product.name} כבר נסגרו. חריגה מההזמנה נחסמת` };
-    const box = open || (await tx.carton.create({ data: { orderId: o.id, productId: unit.productId, prodDate: unit.prodDate }, include: { units: true, product: true } }));
+    if (!open && closedOfDish >= line.cartons) return { ok: false, msg: `כל ${line.cartons} הקרטונים של ${unit.product.name} כבר נסגרו. חריגה מההזמנה נחסמת` };
+    const box =
+      open ||
+      (await tx.carton.create({ data: { orderId: o.id, productId: unit.productId, prodDate: unit.prodDate }, include: { units: true, product: true } }));
     await tx.cpetUnit.update({ where: { id: unit.id }, data: { cartonId: box.id } });
     const count = box.units.length + 1;
     if (count < CPET_PER_CARTON) return { ok: true, msg: `${unit.product.name}: ${count}/${CPET_PER_CARTON} בקרטון` };
@@ -144,7 +153,12 @@ export async function pickScan(orderId: string, raw: string, userId: string): Pr
     const src = weighed === units.length ? 'actual' : weighed === 0 ? 'target' : 'mixed';
     const closed = await tx.carton.update({ where: { id: box.id }, data: { n, closedAt: new Date(), weightKg: kg, weightSrc: src } });
     await tx.orderEvent.create({
-      data: { orderId: o.id, actorId: userId, action: 'carton', detail: `קרטון ${n}/${N} נסגר (${cartonCode(closed.seq)}): ${unit.product.name}, ${kgTxt(kg)} ק״ג` },
+      data: {
+        orderId: o.id,
+        actorId: userId,
+        action: 'carton',
+        detail: `קרטון ${n}/${N} נסגר (${cartonCode(closed.seq)}): ${unit.product.name}, ${kgTxt(kg)} ק״ג`,
+      },
     });
     let msg = `קרטון ${n} מתוך ${N} נסגר · ${cartonCode(closed.seq)} · ${unit.product.name} · ${kgTxt(kg)} ק״ג`;
     const closedAll = await tx.carton.groupBy({ by: ['productId'], where: { orderId: o.id, closedAt: { not: null } }, _count: true });
@@ -169,7 +183,9 @@ export async function breakCarton(cartonId: string, reason: string, userId: stri
     await tx.cpetUnit.updateMany({ where: { cartonId: c.id }, data: { cartonId: null } });
     await tx.carton.delete({ where: { id: c.id } });
     if (c.closedAt && c.order.status === 'READY_TO_SHIP') await tx.order.update({ where: { id: c.orderId }, data: { status: 'IN_PRODUCTION' } });
-    await tx.orderEvent.create({ data: { orderId: c.orderId, actorId: userId, action: 'carton_break', detail: `קרטון ${cartonCode(c.seq)} פורק: ${reason.trim().slice(0, 200)}` } });
+    await tx.orderEvent.create({
+      data: { orderId: c.orderId, actorId: userId, action: 'carton_break', detail: `קרטון ${cartonCode(c.seq)} פורק: ${reason.trim().slice(0, 200)}` },
+    });
     return { ok: true, msg: `קרטון ${cartonCode(c.seq)} פורק. היחידות חזרו לליקוט` };
   });
 }
