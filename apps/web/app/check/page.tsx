@@ -11,7 +11,7 @@ export default async function CheckList({ searchParams }: { searchParams: Promis
   const { list: strip, info: stripInfo } = await dayStrip(day);
   const orders = day
     ? await db.order.findMany({
-        where: { deliveryDate: new Date(`${day}T00:00:00Z`), status: { in: ['IN_PRODUCTION', 'READY_TO_SHIP', 'IN_TRANSIT'] } },
+        where: { deliveryDate: new Date(`${day}T00:00:00Z`), status: { in: ['IN_PRODUCTION', 'READY_TO_SHIP', 'PACKED', 'IN_TRANSIT'] } },
         include: { site: true, customer: true, lines: { include: { product: { select: { sku: true, name: true } } } } },
         orderBy: [{ site: { name: 'asc' } }],
       })
@@ -109,9 +109,9 @@ export default async function CheckList({ searchParams }: { searchParams: Promis
                   <td>
                     {done}/{total}
                   </td>
-                  <td>{o.status === 'IN_TRANSIT' ? 'יצאה' : done === total ? 'מוכנה ליציאה' : STATUS_HE[o.status]}</td>
+                  <td>{o.status === 'PACKED' ? 'נארזה' : o.status === 'IN_TRANSIT' ? 'בדרך' : done === total ? 'מוכנה ליציאה' : STATUS_HE[o.status]}</td>
                   <td>
-                    {o.status !== 'IN_TRANSIT' && (
+                    {!['PACKED', 'IN_TRANSIT'].includes(o.status) && (
                       <Link className="btn sm" href={`/check/${o.id}`}>
                         {done === 0 ? 'התחלת בדיקה' : done < total ? 'המשך בדיקה' : 'סיום ויציאה'}
                       </Link>

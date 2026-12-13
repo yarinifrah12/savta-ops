@@ -234,3 +234,11 @@ a.chip[aria-pressed='true'] { color: #fff; }
 .stk-foot .stk-bcw { flex: 0 1 55%; }
 .stk-foot .stk-date { font-size: 12cqh; }
 .stk-top { justify-content: flex-start; gap: 2.5mm; } .stk-bsd { order: -1; } .stk-who { overflow: hidden; text-overflow: ellipsis; }
+/* driver screen */
+.drv { max-width: 640px; }
+.drv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.drv-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg, 14px); padding: 14px 16px; display: grid; gap: 6px; }
+.drv-card.done { opacity: 0.85; }
+.drv-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 18px; }
+.drv-addr { font-weight: 600; }
+.drv-go { width: 100%; min-height: 52px; font-size: 18px; margin-top: 6px; }

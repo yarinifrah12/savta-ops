@@ -14,7 +14,7 @@ const short = (d: Date, tz = 'UTC') =>
     year: '2-digit',
     timeZone: tz,
   }).format(d);
-const STATUS_ORDER = ['PENDING_APPROVAL', 'APPROVED', 'IN_PRODUCTION', 'READY_TO_SHIP', 'IN_TRANSIT', 'DELIVERED', 'REJECTED', 'CANCELLED'];
+const STATUS_ORDER = ['PENDING_APPROVAL', 'APPROVED', 'IN_PRODUCTION', 'READY_TO_SHIP', 'PACKED', 'IN_TRANSIT', 'DELIVERED', 'REJECTED', 'CANCELLED'];
 
 function quickRanges() {
   const n = israelNow();

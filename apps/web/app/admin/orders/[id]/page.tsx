@@ -102,7 +102,7 @@ export default async function AdminOrder({ params, searchParams }: { params: Pro
           </dl>
         </div>
       ) : (
-        ['IN_TRANSIT', 'DELIVERED'].includes(o.status) && (
+        ['PACKED', 'IN_TRANSIT', 'DELIVERED'].includes(o.status) && (
           <form action={closeOrder} className="card-box inline-form" style={{ marginBottom: 14 }}>
             {hidden}
             <strong>סגירת התהליך</strong>

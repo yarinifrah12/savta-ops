@@ -99,7 +99,7 @@ export async function addUser(form: FormData) {
   const u = await requireStaff(true);
   const p = userSchema.parse({ email: form.get('email'), name: form.get('name'), phone: form.get('phone') || undefined });
   const customerId = form.get('customerId') ? id.parse(form.get('customerId')) : null;
-  const role = customerId ? 'CUSTOMER' : z.enum(['STAFF', 'ADMIN', 'CHECKER']).parse(form.get('role'));
+  const role = customerId ? 'CUSTOMER' : z.enum(['STAFF', 'ADMIN', 'CHECKER', 'DRIVER']).parse(form.get('role'));
   const email = normEmail(p.email);
   const exists = await db.user.findUnique({ where: { email } });
   const to = customerId ? `/admin/customers/${customerId}` : '/admin/staff';
@@ -209,7 +209,7 @@ export async function closeOrder(form: FormData) {
   if (!p.success) redirect(`/admin/orders/${encodeURIComponent(orderId)}?e=close`);
   const o = await db.order.findUnique({ where: { id: p.data.orderId } });
   if (!o) redirect('/admin');
-  if (o.closedAt || !['IN_TRANSIT', 'DELIVERED'].includes(o.status)) redirect(`/admin/orders/${o.id}`);
+  if (o.closedAt || !['PACKED', 'IN_TRANSIT', 'DELIVERED'].includes(o.status)) redirect(`/admin/orders/${o.id}`);
   const dn = p.data.dnNumbers
     .split(/[,\s]+/)
     .filter(Boolean)

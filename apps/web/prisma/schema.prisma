@@ -14,6 +14,7 @@ enum Role {
   STAFF
   ADMIN
   CHECKER // dispatch checker: may only use the exit-check screen
+  DRIVER // driver (owner, 2026-12-13): marks collected orders as on the way
 }
 
 model Customer {

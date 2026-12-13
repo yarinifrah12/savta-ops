@@ -68,17 +68,16 @@ export async function scanCode(form: FormData) {
   go(o.id, ok ? `ok-${hits[0].product.sku}` : 'full');
 }
 
-/** All cartons checked: the order leaves the factory (status "בדרך"). */
+/** All cartons checked: the order is collected (status "נארזה"); the driver then marks it "בדרך". */
 export async function finishCheck(form: FormData) {
   const u = await requireChecker();
   const o = await loadOrder(id.parse(form.get('orderId')));
   if (o.status !== 'READY_TO_SHIP' || o.lines.some((l) => l.checkedCartons < l.cartons)) go(o.id, 'notdone');
-  const r = await db.order.updateMany({ where: { id: o.id, status: 'READY_TO_SHIP', updatedAt: o.updatedAt }, data: { status: 'IN_TRANSIT' } });
+  const r = await db.order.updateMany({ where: { id: o.id, status: 'READY_TO_SHIP', updatedAt: o.updatedAt }, data: { status: 'PACKED' } });
   if (r.count) {
     const total = o.lines.reduce((s, l) => s + l.cartons, 0);
-    await db.orderEvent.create({ data: { orderId: o.id, actorId: u.id, action: 'checked', detail: `${total} קרטונים נבדקו ויצאו` } });
+    await db.orderEvent.create({ data: { orderId: o.id, actorId: u.id, action: 'checked', detail: `${total} קרטונים נבדקו ונארזו` } });
     await audit('order.checked_out', u.id, o.id, String(total));
-    await notifyOrder(o.id, 'IN_TRANSIT');
   }
   revalidatePath('/check', 'layout');
   revalidatePath('/admin', 'layout');

@@ -6,7 +6,7 @@ import { addUser, toggleUser } from '@/app/actions/admin';
 export default async function Staff({ searchParams }: { searchParams: Promise<{ e?: string; invite?: string }> }) {
   const me = await requireStaff(true);
   const { e, invite } = await searchParams;
-  const list = await db.user.findMany({ where: { role: { in: ['STAFF', 'ADMIN', 'CHECKER'] } }, orderBy: { name: 'asc' } });
+  const list = await db.user.findMany({ where: { role: { in: ['STAFF', 'ADMIN', 'CHECKER', 'DRIVER'] } }, orderBy: { name: 'asc' } });
   return (
     <>
       <h1>צוות</h1>
@@ -22,7 +22,7 @@ export default async function Staff({ searchParams }: { searchParams: Promise<{ 
               <td dir="ltr" style={{ textAlign: 'right' }}>
                 {u.email}
               </td>
-              <td>{u.role === 'ADMIN' ? 'מנהל' : u.role === 'CHECKER' ? 'בודק יציאה' : 'צוות'}</td>
+              <td>{u.role === 'ADMIN' ? 'מנהל' : u.role === 'CHECKER' ? 'בודק יציאה' : u.role === 'DRIVER' ? 'נהג' : 'צוות'}</td>
               <td>
                   {!u.active ? 'מושבת' : u.passwordHash ? 'פעיל' : 'ממתין להפעלה'}
                   {u.active && u.inviteExpires && u.inviteExpires > new Date() && (
@@ -59,6 +59,7 @@ export default async function Staff({ searchParams }: { searchParams: Promise<{ 
             <option value="STAFF">צוות</option>
             <option value="ADMIN">מנהל</option>
             <option value="CHECKER">בודק יציאה (רק מסך בדיקת יציאה)</option>
+            <option value="DRIVER">נהג (רק מסך הנהג: סימון "בדרך")</option>
           </select>
         </div>
         <button className="btn">הוספה</button>

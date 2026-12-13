@@ -30,7 +30,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.order.findMany({ where: { cancelRequested: { not: null }, status: { notIn: ['CANCELLED', 'REJECTED', 'DELIVERED'] } }, include: { customer: true } }),
     dayDate ? db.order.findMany({ where: { deliveryDate: dayDate }, include: { lines: { include: { product: true } } } }) : Promise.resolve([]),
     db.order.findMany({ where: { status: 'IN_TRANSIT' }, select: { number: true } }),
-    db.order.count({ where: { status: { in: ['IN_TRANSIT', 'DELIVERED'] }, closedAt: null } }),
+    db.order.count({ where: { status: { in: ['PACKED', 'IN_TRANSIT', 'DELIVERED'] }, closedAt: null } }),
     db.orderEvent.findMany({
       orderBy: { createdAt: 'desc' },
       take: 8,

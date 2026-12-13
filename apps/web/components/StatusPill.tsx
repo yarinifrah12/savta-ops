@@ -5,6 +5,7 @@ const TONE: Record<string, string> = {
   APPROVED: 's-info',
   IN_PRODUCTION: 's-brand',
   READY_TO_SHIP: 's-brand',
+  PACKED: 's-warning',
   IN_TRANSIT: 's-info',
   DELIVERED: 's-success',
   REJECTED: 's-danger',
@@ -26,6 +27,7 @@ export const NEXT_VERB: Record<string, string> = {
   APPROVED: 'אישור',
   IN_PRODUCTION: 'העברה לייצור',
   READY_TO_SHIP: 'מוכנה למשלוח',
-  IN_TRANSIT: 'יצאה למשלוח',
+  PACKED: 'נארזה',
+  IN_TRANSIT: 'יצאה לדרך',
   DELIVERED: 'נמסרה',
 };

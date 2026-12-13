@@ -40,7 +40,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
     orders: live.length,
     cartons: live.reduce((s, o) => s + o.lines.reduce((t, l) => t + l.cartons, 0), 0),
     pending: live.filter((o) => o.status === 'PENDING_APPROVAL').length,
-    ready: live.filter((o) => ['READY_TO_SHIP', 'IN_TRANSIT', 'DELIVERED'].includes(o.status)).length,
+    ready: live.filter((o) => ['READY_TO_SHIP', 'PACKED', 'IN_TRANSIT', 'DELIVERED'].includes(o.status)).length,
   };
   const wd = weekday;
   const dm = dayMonth;

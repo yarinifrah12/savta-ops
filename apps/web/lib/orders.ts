@@ -34,20 +34,21 @@ export function israelNow(): Date {
 export const deliveryDates = (count = 12) => availableDeliveryDates(israelNow(), DEFAULT_DELIVERY_SETTINGS, count);
 
 /** Simplified operational flow for the first release; labels follow the customer's 5 stages. */
-export const FLOW = ['PENDING_APPROVAL', 'APPROVED', 'IN_PRODUCTION', 'READY_TO_SHIP', 'IN_TRANSIT', 'DELIVERED'] as const;
+export const FLOW = ['PENDING_APPROVAL', 'APPROVED', 'IN_PRODUCTION', 'READY_TO_SHIP', 'PACKED', 'IN_TRANSIT', 'DELIVERED'] as const;
 export const STATUS_HE: Record<string, string> = {
   PENDING_APPROVAL: 'ממתינה לאישור',
   APPROVED: 'אושרה',
   IN_PRODUCTION: 'בייצור',
   READY_TO_SHIP: 'מוכנה למשלוח',
+  PACKED: 'נארזה',
   IN_TRANSIT: 'בדרך',
   DELIVERED: 'נמסרה',
   REJECTED: 'נדחתה',
   CANCELLED: 'בוטלה',
 };
-export const CUSTOMER_STAGES = ['נשלחה', 'אושרה', 'בהכנה', 'בדרך', 'נמסרה'];
+export const CUSTOMER_STAGES = ['נשלחה', 'אושרה', 'בהכנה', 'נארזה', 'בדרך', 'נמסרה'];
 export function customerStage(status: string): number {
-  return { PENDING_APPROVAL: 0, APPROVED: 1, IN_PRODUCTION: 2, READY_TO_SHIP: 2, IN_TRANSIT: 3, DELIVERED: 4 }[status] ?? -1;
+  return { PENDING_APPROVAL: 0, APPROVED: 1, IN_PRODUCTION: 2, READY_TO_SHIP: 2, PACKED: 3, IN_TRANSIT: 4, DELIVERED: 5 }[status] ?? -1;
 }
 export function nextStatus(status: string): string | null {
   const i = FLOW.indexOf(status as (typeof FLOW)[number]);

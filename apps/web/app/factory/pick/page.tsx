@@ -13,7 +13,7 @@ export default async function PickList({ searchParams }: { searchParams: Promise
   const { list: strip, info: stripInfo } = await dayStrip(day);
   const orders = day
     ? await db.order.findMany({
-        where: { deliveryDate: new Date(`${day}T00:00:00Z`), status: { in: [...PICK_STATUSES, 'IN_TRANSIT'] } },
+        where: { deliveryDate: new Date(`${day}T00:00:00Z`), status: { in: [...PICK_STATUSES, 'PACKED', 'IN_TRANSIT'] } },
         include: { site: true, customer: true, lines: true, cartons: { select: { closedAt: true } } },
         orderBy: [{ site: { name: 'asc' } }],
       })
@@ -60,7 +60,7 @@ export default async function PickList({ searchParams }: { searchParams: Promise
                       {closed}/{total}
                     </b>
                   </td>
-                  <td>{o.status === 'IN_TRANSIT' ? 'יצאה' : closed >= total ? 'הליקוט הושלם' : o.cancelRequested ? 'בקשת ביטול' : STATUS_HE[o.status]}</td>
+                  <td>{['PACKED', 'IN_TRANSIT'].includes(o.status) ? 'יצאה' : closed >= total ? 'הליקוט הושלם' : o.cancelRequested ? 'בקשת ביטול' : STATUS_HE[o.status]}</td>
                 </tr>
               );
             })}
