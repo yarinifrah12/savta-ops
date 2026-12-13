@@ -7,7 +7,6 @@ import { isoOf, israelNow } from '@/lib/orders';
 import { saveStickerSettings } from '@/app/actions/admin';
 import Link from 'next/link';
 import PrintButton from '@/components/PrintButton';
-import Barcode from '@/components/Barcode';
 
 /**
  * Production stickers (owner, 2026-12-03): one small label per dish per delivery site, for a label printer.
@@ -18,8 +17,7 @@ import Barcode from '@/components/Barcode';
  */
 const LIVE = ['APPROVED', 'IN_PRODUCTION', 'READY_TO_SHIP'];
 const dmy = (iso: string) => iso.split('-').reverse().join('/');
-/** Internal barcode (provisional until the owner confirms a format): dish SKU + production date, e.g. 012-261203. */
-const internalCode = (sku: string, iso: string) => `${sku}-${iso.slice(2).replace(/-/g, '')}`;
+// no barcode on production stickers (owner, 2026-12-13): barcodes belong to the CPET and carton labels only
 
 export default async function Stickers({
   searchParams,
@@ -210,12 +208,6 @@ export default async function Stickers({
                   </div>
                   <div className="stk-foot">
                     <div className="stk-date">{dmy(prodDate)}</div>
-                    {s.barcode && (
-                      <div className="stk-bcw">
-                        <Barcode value={internalCode(l.product.sku, prodDate)} className="stk-bc" />
-                        <span className="stk-bcn">{internalCode(l.product.sku, prodDate)}</span>
-                      </div>
-                    )}
                   </div>
                 </article>
               ))}
@@ -265,9 +257,6 @@ export default async function Stickers({
           </div>
           <label className="opt">
             <input type="checkbox" name="bsd" defaultChecked={s.bsd} /> בס״ד בראש המדבקה
-          </label>
-          <label className="opt">
-            <input type="checkbox" name="barcode" defaultChecked={s.barcode} /> ברקוד פנימי
           </label>
           <button className="btn sm">שמירה</button>
         </form>
