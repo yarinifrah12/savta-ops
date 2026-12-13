@@ -1,3 +1,4 @@
+import AutoSubmit from '@/components/AutoSubmit';
 import Link from 'next/link';
 import { currentUser } from '@/lib/auth';
 import { db } from '@/lib/db';
@@ -19,7 +20,11 @@ export default async function CpetStation({ searchParams }: { searchParams: Prom
   const day = validIso(sp.d) || days[0];
   const need = day ? await cpetNeed(day) : new Map();
   const units = day
-    ? await db.cpetUnit.findMany({ where: { deliveryDate: new Date(`${day}T00:00:00Z`) }, include: { product: { select: { name: true } } }, orderBy: { scannedAt: 'desc' } })
+    ? await db.cpetUnit.findMany({
+        where: { deliveryDate: new Date(`${day}T00:00:00Z`) },
+        include: { product: { select: { name: true } } },
+        orderBy: { scannedAt: 'desc' },
+      })
     : [];
   const have = new Map<string, number>();
   for (const u of units) have.set(u.productId, (have.get(u.productId) || 0) + 1);
@@ -45,7 +50,7 @@ export default async function CpetStation({ searchParams }: { searchParams: Prom
               </option>
             ))}
           </select>
-          <button className="btn-ghost sm">הצגה</button>
+          <AutoSubmit />
         </form>
         {day && (
           <Link className="btn-ghost sm" href={`/factory/cpet/labels?d=${day}`}>
@@ -60,8 +65,7 @@ export default async function CpetStation({ searchParams }: { searchParams: Prom
         <>
           <div className="prog" aria-label="התקדמות">
             <span>
-              נסרקו {done} מתוך {total} יחידות · {pct}%
-              {mins ? ` · ${Math.round((done / mins) * 60)} CPET לשעה` : ''}
+              נסרקו {done} מתוך {total} יחידות · {pct}%{mins ? ` · ${Math.round((done / mins) * 60)} CPET לשעה` : ''}
             </span>
             <span className="track">
               <span className="fill" style={{ width: `${pct}%` }} />

@@ -12,8 +12,9 @@ export async function orderDays(): Promise<string[]> {
 }
 export const validIso = (s?: string) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : undefined);
 
-export type StickerSettings = { w: number; h: number; unit: 'cartons' | 'trays'; bsd: boolean; barcode: boolean; sheet: 'roll' | 'a4' };
-export const STICKER_DEFAULTS: StickerSettings = { w: 50, h: 25, unit: 'cartons', bsd: true, barcode: true, sheet: 'a4' };
+export type StickerSettings = { w: number; h: number; unit: 'cartons' | 'trays'; bsd: boolean; barcode: boolean; sheet: 'roll' | 'a4'; cols: number };
+/** cols = stickers per row on an A4 sheet (owner, 2026-12-13: 2 per row); their size follows from it, 2:1 like the 5×2.5 cm label. */
+export const STICKER_DEFAULTS: StickerSettings = { w: 50, h: 25, unit: 'cartons', bsd: true, barcode: true, sheet: 'a4', cols: 2 };
 
 export async function stickerSettings(): Promise<StickerSettings> {
   const row = await db.setting.findUnique({ where: { key: 'stickers' } });

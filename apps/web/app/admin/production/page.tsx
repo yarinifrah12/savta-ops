@@ -1,3 +1,4 @@
+import AutoSubmit from '@/components/AutoSubmit';
 import { db } from '@/lib/db';
 import { orderDays, validIso } from '@/lib/admin-q';
 import { fmtDate } from '@/lib/orders';
@@ -42,7 +43,7 @@ export default async function Production({ searchParams }: { searchParams: Promi
               </option>
             ))}
           </select>
-          <button className="btn-ghost sm">הצגה</button>
+          <AutoSubmit />
         </form>
         <span className="no-print inline-form">
           <PrintButton />

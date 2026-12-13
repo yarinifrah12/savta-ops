@@ -136,11 +136,12 @@ const stickerSchema = z.object({
   sheet: z.enum(['roll', 'a4']),
   bsd: z.boolean(),
   barcode: z.boolean(),
+  cols: z.coerce.number().int().min(1).max(6),
 });
 /** Production sticker size and contents, set once to match the label roll in the printer. */
 export async function saveStickerSettings(form: FormData) {
   const u = await requireStaff(true);
-  const s = stickerSchema.parse({ w: form.get('w'), h: form.get('h'), unit: form.get('unit'), sheet: form.get('sheet') || 'roll', bsd: form.get('bsd') === 'on', barcode: form.get('barcode') === 'on' });
+  const s = stickerSchema.parse({ w: form.get('w'), h: form.get('h'), unit: form.get('unit'), sheet: form.get('sheet') || 'roll', bsd: form.get('bsd') === 'on', barcode: form.get('barcode') === 'on', cols: form.get('cols') || 2 });
   await db.setting.upsert({ where: { key: 'stickers' }, update: { value: JSON.stringify(s) }, create: { key: 'stickers', value: JSON.stringify(s) } });
   await audit('settings.stickers', u.id, undefined, JSON.stringify(s));
   redirect(back(form, '/admin/stickers'));

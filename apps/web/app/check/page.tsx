@@ -1,3 +1,4 @@
+import AutoSubmit from '@/components/AutoSubmit';
 import Link from 'next/link';
 import { db } from '@/lib/db';
 import { orderDays, validIso } from '@/lib/admin-q';
@@ -19,7 +20,11 @@ export default async function CheckList({ searchParams }: { searchParams: Promis
       <div className="adm-bar">
         <h1>בדיקת יציאה</h1>
       </div>
-      {sp.done && <p className="form-msg" role="status">ההזמנה נבדקה ויצאה לדרך.</p>}
+      {sp.done && (
+        <p className="form-msg" role="status">
+          ההזמנה נבדקה ויצאה לדרך.
+        </p>
+      )}
       <form method="get" className="card-box inline-form" style={{ marginBottom: 14 }}>
         <div className="fld">
           <label htmlFor="d">יום אספקה</label>
@@ -31,7 +36,7 @@ export default async function CheckList({ searchParams }: { searchParams: Promis
             ))}
           </select>
         </div>
-        <button className="btn-ghost sm">הצגה</button>
+        <AutoSubmit />
       </form>
       {orders.length > 0 && (
         <details className="card-box" style={{ marginBottom: 14 }}>

@@ -1,11 +1,20 @@
 import Link from 'next/link';
 import { db } from '@/lib/db';
 import { ordersQuery, ordersWhere, qs } from '@/lib/admin-q';
+import StatusPill from '@/components/StatusPill';
+import OrdersTabs from '../OrdersTabs';
+import AutoSubmit from '@/components/AutoSubmit';
 import { fmtDate, isoOf, israelNow, orderNo, STATUS_HE } from '@/lib/orders';
 
 export const dynamic = 'force-dynamic';
 
-const short = (d: Date, tz = 'UTC') => new Intl.DateTimeFormat('he-IL', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: tz }).format(d);
+const short = (d: Date, tz = 'UTC') =>
+  new Intl.DateTimeFormat('he-IL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: '2-digit',
+    timeZone: tz,
+  }).format(d);
 const STATUS_ORDER = ['PENDING_APPROVAL', 'APPROVED', 'IN_PRODUCTION', 'READY_TO_SHIP', 'IN_TRANSIT', 'DELIVERED', 'REJECTED', 'CANCELLED'];
 
 function quickRanges() {
@@ -25,8 +34,15 @@ function quickRanges() {
 export default async function AllOrders({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const f = ordersQuery(await searchParams);
   const [customers, counts, total, orders] = await Promise.all([
-    db.customer.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true } }),
-    db.order.groupBy({ by: ['status'], where: ordersWhere(f, false), _count: { _all: true } }),
+    db.customer.findMany({
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true },
+    }),
+    db.order.groupBy({
+      by: ['status'],
+      where: ordersWhere(f, false),
+      _count: { _all: true },
+    }),
     db.order.count({ where: ordersWhere(f) }),
     db.order.findMany({
       where: ordersWhere(f),
@@ -37,24 +53,34 @@ export default async function AllOrders({ searchParams }: { searchParams: Promis
   ]);
   const cnt = Object.fromEntries(counts.map((c) => [c.status, c._count._all]));
   const all = counts.reduce((s, c) => s + c._count._all, 0);
-  const cancelReq = await db.order.count({ where: { ...ordersWhere(f, false), cancelRequested: { not: null }, status: { notIn: ['CANCELLED', 'REJECTED', 'DELIVERED'] } } });
+  const cancelReq = await db.order.count({
+    where: {
+      ...ordersWhere(f, false),
+      cancelRequested: { not: null },
+      status: { notIn: ['CANCELLED', 'REJECTED', 'DELIVERED'] },
+    },
+  });
   const cartons = orders.reduce((s, o) => s + o.lines.reduce((t, l) => t + l.cartons, 0), 0);
   const chips: [string, string][] = [];
-  if (f.from || f.to) chips.push([`${f.by === 'created' ? 'הוזמן' : 'אספקה'}: ${f.from ? fmtDate(f.from) : '…'} עד ${f.to ? fmtDate(f.to) : '…'}`, qs(f, { from: undefined, to: undefined })]);
+  if (f.from || f.to)
+    chips.push([
+      `${f.by === 'created' ? 'הוזמן' : 'אספקה'}: ${f.from ? fmtDate(f.from) : '…'} עד ${f.to ? fmtDate(f.to) : '…'}`,
+      qs(f, { from: undefined, to: undefined }),
+    ]);
   if (f.c) chips.push([`לקוח: ${customers.find((c) => c.id === f.c)?.name || '?'}`, qs(f, { c: undefined })]);
   if (f.s) chips.push([`סטטוס: ${f.s === 'CANCEL_REQ' ? 'בקשת ביטול' : STATUS_HE[f.s] || f.s}`, qs(f, { s: undefined })]);
   if (f.q) chips.push([`חיפוש: ${f.q}`, qs(f, { q: undefined })]);
 
   return (
     <>
-      <div className="adm-bar">
-        <h1>כל ההזמנות</h1>
-        <Link className="btn-ghost sm" href="/admin">
-          לתצוגה לפי יום אספקה
-        </Link>
-        <a className="btn-ghost sm" href={`/admin/orders/export${qs(f)}`} download>
-          ייצוא לאקסל (CSV)
-        </a>
+      <div className="ord-head">
+        <h1>הזמנות</h1>
+        <OrdersTabs active="all" />
+        <div className="end">
+          <a className="btn-ghost sm" href={`/admin/orders/export${qs(f)}`} download>
+            ייצוא לאקסל (CSV)
+          </a>
+        </div>
       </div>
 
       <form method="get" className="card-box orders-filter" aria-label="סינון הזמנות">
@@ -101,7 +127,7 @@ export default async function AllOrders({ searchParams }: { searchParams: Promis
             חיפוש
             <input type="search" name="q" defaultValue={f.q} placeholder="מס׳ הזמנה, לקוח, סניף, חשבונית" />
           </label>
-          <button className="btn sm">סינון</button>
+          <AutoSubmit label="סינון" />
           {chips.length > 0 && (
             <Link className="btn-ghost sm" href="/admin/orders">
               ניקוי
@@ -147,14 +173,15 @@ export default async function AllOrders({ searchParams }: { searchParams: Promis
       )}
 
       <p className="muted">
-        {total} הזמנות · {cartons} קרטונים{total > orders.length ? ` · מוצגות ${orders.length} האחרונות, צמצמי את הסינון או ייצאי לאקסל` : ''}
+        {total} הזמנות · {cartons} קרטונים
+        {total > orders.length ? ` · מוצגות ${orders.length} האחרונות, צמצמי את הסינון או ייצאי לאקסל` : ''}
       </p>
 
       {orders.length === 0 ? (
         <p className="empty-state">אין הזמנות שמתאימות לסינון.</p>
       ) : (
         <div className="table-scroll">
-          <table className="adm-table">
+          <table className="adm-table compact">
             <thead>
               <tr>
                 <th>הזמנה</th>
@@ -176,21 +203,22 @@ export default async function AllOrders({ searchParams }: { searchParams: Promis
                   <td>{short(o.createdAt, 'Asia/Jerusalem')}</td>
                   <td>
                     <Link href={`/admin?d=${isoOf(o.deliveryDate)}`}>{short(o.deliveryDate)}</Link>
-                    <br />
-                    <small className="muted" dir="ltr">
+                    <span className="sub num" dir="ltr">
                       {o.deliveryWindow}
-                    </small>
+                    </span>
                   </td>
                   <td>{o.customer.name}</td>
                   <td>
                     {o.site.name}
-                    <br />
-                    <small className="muted">{o.site.city}</small>
+                    <span className="sub">{o.site.city}</span>
                   </td>
                   <td>{o.lines.reduce((s, l) => s + l.cartons, 0)}</td>
                   <td>
-                    {o.closedAt ? 'נסגרה' : STATUS_HE[o.status]}
-                    {o.cancelRequested && !['CANCELLED', 'REJECTED', 'DELIVERED'].includes(o.status) ? <div className="muted">בקשת ביטול</div> : null}
+                    <StatusPill
+                      status={o.status}
+                      closed={!!o.closedAt}
+                      cancelReq={!!o.cancelRequested && !['CANCELLED', 'REJECTED', 'DELIVERED'].includes(o.status)}
+                    />
                   </td>
                   <td>
                     {o.invoiceNo || '—'}

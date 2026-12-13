@@ -1,3 +1,4 @@
+import AutoSubmit from '@/components/AutoSubmit';
 import Link from 'next/link';
 import { db } from '@/lib/db';
 import { orderDays, validIso } from '@/lib/admin-q';
@@ -29,7 +30,7 @@ export default async function PickList({ searchParams }: { searchParams: Promise
               </option>
             ))}
           </select>
-          <button className="btn-ghost sm">הצגה</button>
+          <AutoSubmit />
         </form>
       </div>
       <p className="muted">קרטון = 4 CPET מאותה מנה ומאותו תאריך ייצור. הקרטון נסגר לבד בסריקה הרביעית, והמדבקה שלו יוצאת להדפסה.</p>

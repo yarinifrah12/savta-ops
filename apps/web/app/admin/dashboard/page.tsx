@@ -1,3 +1,4 @@
+import AutoSubmit from '@/components/AutoSubmit';
 import Link from 'next/link';
 import { db } from '@/lib/db';
 import { orderDays, validIso } from '@/lib/admin-q';
@@ -20,18 +21,29 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const since = new Date(Date.now() - 30 * 86400000);
 
   const [pendingAll, cancels, dayOrders, inTransit, toClose, events, last30] = await Promise.all([
-    db.order.findMany({ where: { status: 'PENDING_APPROVAL' }, orderBy: [{ deliveryDate: 'asc' }, { number: 'asc' }], include: { customer: true, lines: true } }),
+    db.order.findMany({
+      where: { status: 'PENDING_APPROVAL' },
+      orderBy: [{ deliveryDate: 'asc' }, { number: 'asc' }],
+      include: { customer: true, lines: true },
+    }),
     db.order.findMany({ where: { cancelRequested: { not: null }, status: { notIn: ['CANCELLED', 'REJECTED', 'DELIVERED'] } }, include: { customer: true } }),
     dayDate ? db.order.findMany({ where: { deliveryDate: dayDate }, include: { lines: { include: { product: true } } } }) : Promise.resolve([]),
     db.order.findMany({ where: { status: 'IN_TRANSIT' }, select: { number: true } }),
     db.order.count({ where: { status: { in: ['IN_TRANSIT', 'DELIVERED'] }, closedAt: null } }),
-    db.orderEvent.findMany({ orderBy: { createdAt: 'desc' }, take: 8, include: { order: { select: { id: true, number: true, customer: { select: { name: true } } } } } }),
+    db.orderEvent.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 8,
+      include: { order: { select: { id: true, number: true, customer: { select: { name: true } } } } },
+    }),
     db.orderLine.findMany({
       where: { order: { createdAt: { gte: since }, status: { notIn: ['REJECTED', 'CANCELLED'] } } },
       select: { cartons: true, product: { select: { name: true } }, order: { select: { customer: { select: { name: true } } } } },
     }),
   ]);
-  const actors = await db.user.findMany({ where: { id: { in: events.map((e) => e.actorId).filter((x): x is string => !!x) } }, select: { id: true, name: true } });
+  const actors = await db.user.findMany({
+    where: { id: { in: events.map((e) => e.actorId).filter((x): x is string => !!x) } },
+    select: { id: true, name: true },
+  });
   const actorName = new Map(actors.map((a) => [a.id, a.name]));
 
   // production for the chosen day: approved orders only, grouped by category
@@ -101,14 +113,19 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </option>
             ))}
           </select>
-          <button className="btn-ghost sm">הצגה</button>
+          <AutoSubmit />
         </form>
       </div>
 
       <div className="kpis" style={{ marginBottom: 18 }}>
         {kpi('ממתינות לאישור', pendingAll.length, pendingAll.length ? 'מכל ימי האספקה' : 'הכול מאושר', '#queue', pendingAll.length > 0)}
         {kpi('בקשות ביטול', cancels.length, cancels.map((o) => orderNo(o.number)).join(', ') || 'אין', '/admin', cancels.length > 0)}
-        {kpi('קרטונים לייצור', dayCartons, day ? `${kg(dayKg)} ק״ג · ${fmtDate(day)}` : 'אין יום אספקה', day ? `/admin/production?d=${day}` : '/admin/production')}
+        {kpi(
+          'קרטונים לייצור',
+          dayCartons,
+          day ? `${kg(dayKg)} ק״ג · ${fmtDate(day)}` : 'אין יום אספקה',
+          day ? `/admin/production?d=${day}` : '/admin/production',
+        )}
         {kpi('ממתינות לבדיקת יציאה', readyNoCheck, day ? fmtDate(day) : '—', '/check', readyNoCheck > 0)}
         {kpi('משלוחים בדרך', inTransit.length, inTransit.map((o) => orderNo(o.number)).join(', ') || '—', '/admin')}
         {kpi('לסגירה עם חשבונית', toClose, 'בדרך או נמסרו, בלי מספר חשבונית', '/admin', toClose > 0)}
@@ -198,7 +215,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <ul className="feed">
               {events.map((e) => (
                 <li key={e.id}>
-                  <span>{e.createdAt.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>{' '}
+                  <span>
+                    {e.createdAt.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                  </span>{' '}
                   <Link href={`/admin/orders/${e.order.id}`}>{orderNo(e.order.number)}</Link> · {e.order.customer.name} ·{' '}
                   <b>{e.action === 'created' ? 'הזמנה חדשה' : e.detail || STATUS_HE[e.action] || e.action}</b>
                   {e.actorId && actorName.get(e.actorId) ? <small> · {actorName.get(e.actorId)}</small> : null}
