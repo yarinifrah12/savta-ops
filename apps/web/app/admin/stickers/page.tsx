@@ -194,10 +194,10 @@ export default async function Stickers({
               aria-label={sheet === 'a4' ? `דף ${pi + 1} מתוך ${pages.length}` : `שורה ${pi + 1}`}
             >
               {pg.map(({ key, line: l, n, unit }) => (
-                <article className="stk" key={key} aria-label={`${l.order.customer.name} ${l.order.site.name}, ${l.product.name}`}>
+                <article className="stk" key={key} aria-label={`${s.brand || l.order.customer.name} ${l.order.site.name}, ${l.product.name}`}>
                   <div className="stk-top">
                     <span className="stk-who">
-                      {l.order.customer.name} - {l.order.site.name}
+                      {s.brand || l.order.customer.name} - {l.order.site.name}
                     </span>
                     {s.bsd && <span className="stk-bsd">בס״ד</span>}
                   </div>
@@ -235,6 +235,10 @@ export default async function Stickers({
           <div className="fld">
             <label htmlFor="across">מדבקות בשורה בגליל</label>
             <input id="across" name="across" type="number" min={1} max={4} defaultValue={s.across} dir="ltr" />
+          </div>
+          <div className="fld">
+            <label htmlFor="brand">שם בראש המדבקה</label>
+            <input id="brand" name="brand" maxLength={30} defaultValue={s.brand} placeholder="ריק = שם הלקוח" />
           </div>
           <div className="fld">
             <label htmlFor="gap">רווח בין מדבקות בגליל (מ״מ)</label>

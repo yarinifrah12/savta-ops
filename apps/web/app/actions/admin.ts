@@ -139,6 +139,7 @@ const stickerSchema = z.object({
   cols: z.coerce.number().int().min(1).max(6),
   across: z.coerce.number().int().min(1).max(4),
   gap: z.coerce.number().min(0).max(20),
+  brand: z.string().trim().max(30),
 });
 /** Production sticker size and contents, set once to match the label roll in the printer. */
 export async function saveStickerSettings(form: FormData) {
@@ -153,6 +154,7 @@ export async function saveStickerSettings(form: FormData) {
     cols: form.get('cols') || 2,
     across: form.get('across') || 2,
     gap: form.get('gap') ?? 3,
+    brand: String(form.get('brand') ?? ''),
   });
   await db.setting.upsert({ where: { key: 'stickers' }, update: { value: JSON.stringify(s) }, create: { key: 'stickers', value: JSON.stringify(s) } });
   await audit('settings.stickers', u.id, undefined, JSON.stringify(s));
