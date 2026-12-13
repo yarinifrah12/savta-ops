@@ -98,3 +98,4 @@ a.addpill, a.btn-ghost, a.btn, a.gate-btn { text-decoration: none; display: inli
 .status-counts .chip b { margin-inline-start: 6px; }
 a.chip { text-decoration: none; color: inherit; display: inline-flex; align-items: center; min-height: 36px; }
 a.chip[aria-pressed='true'] { color: #fff; }
+.stk-roll { display: flex; flex-wrap: wrap; gap: 10px; }
