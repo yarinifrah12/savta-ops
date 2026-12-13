@@ -225,3 +225,12 @@ a.chip[aria-pressed='true'] { color: #fff; }
 .tc-clear { margin-inline-start: auto; color: var(--danger); font-size: 14px; }
 .table-card .table-scroll, .table-card .adm-table { border: 0; border-radius: 0; box-shadow: none; margin: 0; }
 .table-card .empty-state { margin: 16px; }
+/* sticker v2 (owner, 2026-12-13): top line = בס״ד + "customer - site" (bold), box with dish | qty, then date on the right and barcode on the left */
+.stk { grid-template-rows: auto 1fr auto; }
+.stk-top { font-size: 12cqh; align-items: baseline; }
+.stk-who { font-weight: 700; }
+.stk-bsd { font-size: 8cqh; flex: none; }
+.stk-foot { justify-content: space-between; }
+.stk-foot .stk-bcw { flex: 0 1 55%; }
+.stk-foot .stk-date { font-size: 12cqh; }
+.stk-top { justify-content: flex-start; gap: 2.5mm; } .stk-bsd { order: -1; } .stk-who { overflow: hidden; text-overflow: ellipsis; }

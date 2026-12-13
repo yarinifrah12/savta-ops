@@ -66,6 +66,14 @@ export default async function Stickers({
   const dishes = [...new Map(lines.map((l) => [l.productId, l.product])).values()];
   const qty = (c: number) => (s.unit === 'trays' ? c * 4 : c);
   const unitWord = (n: number) => (s.unit === 'trays' ? (n === 1 ? 'חמגשית' : 'חמגשיות') : n === 1 ? 'קרטון' : 'קרטונים');
+  // unit 'kg' (owner, 2026-12-13): one sticker per tray (2 kg), each showing the tray's kg; cartons × 4 stickers per line
+  type Stk = { key: string; line: (typeof lines)[number]; n: string; unit: string };
+  const kgFmt = (n: number) => n.toLocaleString('he-IL', { maximumFractionDigits: 2 });
+  const stickers: Stk[] = lines.flatMap((l): Stk[] =>
+    s.unit === 'kg'
+      ? Array.from({ length: l.cartons * 4 }, (_, i) => ({ key: `${l.id}-${i}`, line: l, n: kgFmt(Number(l.product.trayKg)), unit: 'ק״ג' }))
+      : [{ key: l.id, line: l, n: String(qty(l.cartons)), unit: unitWord(qty(l.cartons)) }],
+  );
   // A4 sheet: as many labels as fit edge to edge in 200×287 mm, centred; one .stk-page per sheet
   const cols = s.cols;
   const aw = Math.floor(200 / cols); // sticker width on A4 (2 per row = 100 mm)
@@ -81,7 +89,7 @@ export default async function Stickers({
   const edge = 2; // liner edge on each side, mm
   const rollW = +(across * s.w + (across - 1) * s.gap + 2 * edge).toFixed(1);
   const per = sheet === 'a4' ? perPage : across;
-  const pages = Array.from({ length: Math.ceil(lines.length / per) }, (_, i) => lines.slice(i * per, (i + 1) * per));
+  const pages = Array.from({ length: Math.ceil(stickers.length / per) }, (_, i) => stickers.slice(i * per, (i + 1) * per));
   const back = `/admin/stickers?${new URLSearchParams({ ...(day ? { d: day } : {}), p: prodDate, ...(sp.dish ? { dish: sp.dish } : {}) })}`;
 
   return (
@@ -126,7 +134,7 @@ export default async function Stickers({
             חזרה לדוח הייצור
           </Link>
         )}
-        {lines.length > 0 && <PrintButton label={`הדפסת ${lines.length} מדבקות`} />}
+        {stickers.length > 0 && <PrintButton label={`הדפסת ${stickers.length} מדבקות`} />}
       </div>
       <div className="inline-form no-print" role="group" aria-label="סוג הדפסה" style={{ marginBottom: 12 }}>
         <span>הדפסה על:</span>
@@ -171,7 +179,7 @@ export default async function Stickers({
       </p>
       <p className="hint no-print">
         {sheet === 'a4'
-          ? `דף A4 מלא: ${perPage} מדבקות בדף (${cols} בשורה × ${rows} שורות, כל מדבקה ${aw}×${ah} מ״מ), צמודות זו לזו עם קו חיתוך דק. ${lines.length} מדבקות = ${pages.length} ${pages.length === 1 ? 'דף' : 'דפים'}. בחלון ההדפסה: גודל נייר A4, שוליים "ברירת מחדל", קנה מידה 100%, ולבטל "כותרות עליונות ותחתונות".`
+          ? `דף A4 מלא: ${perPage} מדבקות בדף (${cols} בשורה × ${rows} שורות, כל מדבקה ${aw}×${ah} מ״מ), צמודות זו לזו עם קו חיתוך דק. ${stickers.length} מדבקות = ${pages.length} ${pages.length === 1 ? 'דף' : 'דפים'}. בחלון ההדפסה: גודל נייר A4, שוליים "ברירת מחדל", קנה מידה 100%, ולבטל "כותרות עליונות ותחתונות".`
           : `גליל: ${across} מדבקות ${s.w}×${s.h} מ״מ בכל שורה, רווח ${s.gap} מ״מ ביניהן. כל שורה היא "עמוד" ברוחב ${rollW} מ״מ. בחלון ההדפסה: לבחור את מדפסת המדבקות, שוליים "ללא", קנה מידה 100%, ולבטל "כותרות עליונות ותחתונות". אם ההדפסה זזה הצידה, מתקנים את הרווח בהגדרות למטה.`}
       </p>
 
@@ -185,34 +193,32 @@ export default async function Stickers({
               key={pi}
               aria-label={sheet === 'a4' ? `דף ${pi + 1} מתוך ${pages.length}` : `שורה ${pi + 1}`}
             >
-              {pg.map((l) => {
-                const n = qty(l.cartons);
-                return (
-                  <article className="stk" key={l.id} aria-label={`${l.order.site.name}, ${l.product.name}`}>
-                    <div className="stk-top">
-                      <span>{l.order.customer.name}</span>
-                      {s.bsd && <span>בס״ד</span>}
+              {pg.map(({ key, line: l, n, unit }) => (
+                <article className="stk" key={key} aria-label={`${l.order.customer.name} ${l.order.site.name}, ${l.product.name}`}>
+                  <div className="stk-top">
+                    <span className="stk-who">
+                      {l.order.customer.name} - {l.order.site.name}
+                    </span>
+                    {s.bsd && <span className="stk-bsd">בס״ד</span>}
+                  </div>
+                  <div className="stk-box">
+                    <div className="stk-dish">{l.product.name}</div>
+                    <div className="stk-qty">
+                      <b>{n}</b>
+                      <span>{unit}</span>
                     </div>
-                    <div className="stk-site">{l.order.site.name}</div>
-                    <div className="stk-box">
-                      <div className="stk-dish">{l.product.name}</div>
-                      <div className="stk-qty">
-                        <b>{n}</b>
-                        <span>{unitWord(n)}</span>
+                  </div>
+                  <div className="stk-foot">
+                    <div className="stk-date">{dmy(prodDate)}</div>
+                    {s.barcode && (
+                      <div className="stk-bcw">
+                        <Barcode value={internalCode(l.product.sku, prodDate)} className="stk-bc" />
+                        <span className="stk-bcn">{internalCode(l.product.sku, prodDate)}</span>
                       </div>
-                    </div>
-                    <div className="stk-foot">
-                      {s.barcode && (
-                        <div className="stk-bcw">
-                          <Barcode value={internalCode(l.product.sku, prodDate)} className="stk-bc" />
-                          <span className="stk-bcn">{internalCode(l.product.sku, prodDate)}</span>
-                        </div>
-                      )}
-                      <div className="stk-date">{dmy(prodDate)}</div>
-                    </div>
-                  </article>
-                );
-              })}
+                    )}
+                  </div>
+                </article>
+              ))}
             </div>
           ))}
         </div>
@@ -245,6 +251,7 @@ export default async function Stickers({
           <div className="fld">
             <label htmlFor="unit">כמות במדבקה</label>
             <select id="unit" name="unit" defaultValue={s.unit}>
+              <option value="kg">ק״ג: מדבקה לכל חמגשית (2 ק״ג)</option>
               <option value="cartons">קרטונים</option>
               <option value="trays">חמגשיות (קרטון × 4)</option>
             </select>

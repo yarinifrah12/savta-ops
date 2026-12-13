@@ -15,7 +15,7 @@ export const validIso = (s?: string) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s 
 export type StickerSettings = {
   w: number;
   h: number;
-  unit: 'cartons' | 'trays';
+  unit: 'kg' | 'cartons' | 'trays';
   bsd: boolean;
   barcode: boolean;
   sheet: 'roll' | 'a4';
@@ -24,7 +24,7 @@ export type StickerSettings = {
   gap: number;
 };
 /** cols = stickers per row on an A4 sheet (owner, 2026-12-13: 2 per row); their size follows from it, 2:1 like the 5×2.5 cm label. */
-export const STICKER_DEFAULTS: StickerSettings = { w: 50, h: 25, unit: 'cartons', bsd: true, barcode: true, sheet: 'roll', cols: 2, across: 2, gap: 3 };
+export const STICKER_DEFAULTS: StickerSettings = { w: 50, h: 25, unit: 'kg', bsd: true, barcode: true, sheet: 'roll', cols: 2, across: 2, gap: 3 };
 /** across/gap (owner, 2026-12-13 photo): the roll carries 2 labels of 50×25 mm side by side, ~3 mm apart; one printed "page" = one row. */
 
 export async function stickerSettings(): Promise<StickerSettings> {

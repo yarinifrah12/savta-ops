@@ -132,7 +132,7 @@ export async function toggleProduct(form: FormData) {
 const stickerSchema = z.object({
   w: z.coerce.number().int().min(20).max(150),
   h: z.coerce.number().int().min(15).max(150),
-  unit: z.enum(['cartons', 'trays']),
+  unit: z.enum(['kg', 'cartons', 'trays']),
   sheet: z.enum(['roll', 'a4']),
   bsd: z.boolean(),
   barcode: z.boolean(),
