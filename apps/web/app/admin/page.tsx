@@ -39,9 +39,14 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
   const isAdmin = me?.role === 'ADMIN';
   const { list: strip, info: dayInfo } = await dayStrip(day);
   const live = orders.filter((o) => o.status !== 'CANCELLED' && o.status !== 'REJECTED');
+  // Owner 2026-12-14: order and carton counts are approved orders only; pending ones are shown below the number.
+  const cartonsOf = (o: (typeof live)[number]) => o.lines.reduce((t, l) => t + l.cartons, 0);
+  const approved = live.filter((o) => o.status !== 'PENDING_APPROVAL');
+  const waiting = live.filter((o) => o.status === 'PENDING_APPROVAL');
   const kpi = {
-    orders: live.length,
-    cartons: live.reduce((s, o) => s + o.lines.reduce((t, l) => t + l.cartons, 0), 0),
+    orders: approved.length,
+    cartons: approved.reduce((s, o) => s + cartonsOf(o), 0),
+    waitCartons: waiting.reduce((s, o) => s + cartonsOf(o), 0),
     pending: live.filter((o) => o.status === 'PENDING_APPROVAL').length,
     ready: live.filter((o) => ['READY_TO_SHIP', 'PACKED', 'IN_TRANSIT', 'DELIVERED'].includes(o.status)).length,
   };
@@ -170,13 +175,15 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
             <div className="kpis-row">
               <div className="kpi-s">
                 <span>
-                  הזמנות ב{wd(day)} {dm(day)}
+                  הזמנות מאושרות ב{wd(day)} {dm(day)}
                 </span>
                 <b className="num">{kpi.orders}</b>
+                {kpi.pending > 0 && <small className="kpi-sub">+{kpi.pending} בהמתנה לאישור</small>}
               </div>
               <div className="kpi-s">
-                <span>קרטונים</span>
+                <span>קרטונים מאושרים</span>
                 <b className="num">{kpi.cartons}</b>
+                {kpi.waitCartons > 0 && <small className="kpi-sub">+{kpi.waitCartons} בהמתנה לאישור</small>}
               </div>
               <div className={`kpi-s${kpi.pending ? ' warn' : ''}`}>
                 <span>ממתינות לאישור</span>

@@ -274,3 +274,4 @@ a.chip[aria-pressed='true'] { color: #fff; }
 .stk-foot .stk-date, .stk-foot:has(.stk-bcw) .stk-date { font-size: 13cqh; align-self: center; white-space: nowrap; }
 .stk-foot .stk-bcw { flex: 0 0 auto; display: flex; align-items: stretch; justify-content: flex-end; background: #fff; }
 .stk-bc { width: auto; height: 22cqh; }
+.kpi-s .kpi-sub { display: block; color: var(--warning); font-size: 13px; font-weight: 600; }
