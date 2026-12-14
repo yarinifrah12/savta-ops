@@ -11,7 +11,7 @@ export default function DayStrip({
   base,
 }: {
   list: string[];
-  info: Record<string, { n: number; pending: number }>;
+  info: Record<string, { n: number; pending: number; urgent?: boolean }>;
   day?: string;
   base: string;
 }) {
@@ -21,13 +21,20 @@ export default function DayStrip({
       {list.map((x) => {
         const i = info[x];
         return (
-          <Link key={x} role="listitem" className="day-chip" href={`${base}?d=${x}`} aria-current={x === day ? 'true' : undefined}>
+          <Link
+            key={x}
+            role="listitem"
+            className={`day-chip${i?.urgent ? ' urgent' : ''}`}
+            href={`${base}?d=${x}`}
+            aria-current={x === day ? 'true' : undefined}
+          >
             <small>{weekday(x)}</small>
             <b className="num">{dayMonth(x)}</b>
             <span className={`cnt${i?.pending ? ' warn' : ''}`}>
               {i ? `${i.n} הזמנות` : 'אין הזמנות'}
               {i?.pending ? ` · ${i.pending} ממתינות` : ''}
             </span>
+            {i?.urgent && <span className="urgent-tag">לאשר דחוף</span>}
           </Link>
         );
       })}

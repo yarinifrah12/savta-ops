@@ -242,3 +242,20 @@ a.chip[aria-pressed='true'] { color: #fff; }
 .drv-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 18px; }
 .drv-addr { font-weight: 600; }
 .drv-go { width: 100%; min-height: 52px; font-size: 18px; margin-top: 6px; }
+
+/* Owner 2026-12-14: orders still awaiting approval close to delivery must stand out (blink) until someone handles them. */
+@keyframes urgent-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(176 32 38 / 0.55); } 50% { box-shadow: 0 0 0 6px rgb(176 32 38 / 0); } }
+@keyframes urgent-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.day-chip.urgent { border: 2px solid var(--danger); animation: urgent-pulse 1.4s ease-in-out infinite; }
+.day-chip.urgent .cnt.warn { color: var(--danger); }
+.day-chip[aria-current='true'].urgent { border-color: #fff; outline: 2px solid var(--danger); }
+.urgent-tag { display: inline-flex; width: fit-content; justify-self: start; align-self: start; align-items: center; gap: 4px; margin-top: 2px; padding: 1px 8px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11.5px; font-weight: 700; animation: urgent-blink 1.2s steps(2, jump-none) infinite; }
+.day-chip[aria-current='true'] .urgent-tag { background: #fff; color: var(--danger); }
+.queue-list li.urgent, .adm-table tr.urgent > td { background: var(--danger-soft); }
+.queue-list li.urgent { border-inline-start: 4px solid var(--danger); animation: urgent-pulse 1.4s ease-in-out infinite; }
+.adm-table tr.urgent > td:first-child { box-shadow: inset -4px 0 0 var(--danger); }
+.nav-alert { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-inline-start: 6px; padding: 0 6px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; animation: urgent-blink 1.2s steps(2, jump-none) infinite; }
+.urgent-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.urgent-form input { width: 64px; }
+@media (prefers-reduced-motion: reduce) { .day-chip.urgent, .urgent-tag, .queue-list li.urgent, .nav-alert { animation: none; } }
+.day-chip[aria-current='true'].urgent .cnt.warn { color: #fff; }

@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { db } from '@/lib/db';
-import { dayStrip, orderDays, validIso } from '@/lib/admin-q';
+import { dayStrip, orderDays, urgentDays, validIso } from '@/lib/admin-q';
 import DayStrip from '@/components/DayStrip';
-import { fmtDate, orderNo, STATUS_HE } from '@/lib/orders';
+import { daysUntil, fmtDate, orderNo, STATUS_HE } from '@/lib/orders';
 import { orderAction } from '@/app/actions/admin';
 
 /**
@@ -18,6 +18,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const days = await orderDays();
   const day = validIso(sp.d) || days[0];
   const { list: strip, info: stripInfo } = await dayStrip(day);
+  const alert = await urgentDays();
   const dayDate = day ? new Date(`${day}T00:00:00Z`) : null;
   const since = new Date(Date.now() - 30 * 86400000);
 
@@ -168,12 +169,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 </thead>
                 <tbody>
                   {pendingAll.map((o) => (
-                    <tr key={o.id}>
+                    <tr key={o.id} className={daysUntil(o.deliveryDate) <= alert ? 'urgent' : undefined}>
                       <td>
                         <Link href={`/admin/orders/${o.id}`}>{orderNo(o.number)}</Link>
                       </td>
                       <td>{o.customer.name}</td>
-                      <td>{fmtDate(o.deliveryDate)}</td>
+                      <td>
+                        {fmtDate(o.deliveryDate)}
+                        {daysUntil(o.deliveryDate) <= alert && (
+                          <>
+                            {' '}
+                            <span className="urgent-tag">דחוף</span>
+                          </>
+                        )}
+                      </td>
                       <td>{o.lines.reduce((s, l) => s + l.cartons, 0)}</td>
                       <td>
                         {o.cancelRequested ? (

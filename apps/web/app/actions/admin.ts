@@ -239,3 +239,20 @@ export async function inviteLinkAction(_prev: InviteState, form: FormData): Prom
   await audit('user.invite', u.id, target.id, inv.mailed ? 'mailed' : 'link only');
   return inv;
 }
+
+/** Admin only: how many days before delivery an unapproved order starts blinking (owner, 2026-12-14). */
+export async function saveUrgentDays(form: FormData) {
+  const u = await requireStaff(true);
+  const n = z.coerce.number().int().min(0).max(60).safeParse(form.get('days'));
+  if (n.success) {
+    await db.setting.upsert({
+      where: { key: 'approvalAlertDays' },
+      update: { value: String(n.data) },
+      create: { key: 'approvalAlertDays', value: String(n.data) },
+    });
+    await audit('settings.approval_alert_days', u.id, undefined, String(n.data));
+  }
+  revalidatePath('/admin', 'layout');
+  const back = String(form.get('back') || '');
+  redirect(back.startsWith('/admin') ? back : '/admin');
+}

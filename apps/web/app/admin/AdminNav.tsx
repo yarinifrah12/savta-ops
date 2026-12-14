@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-export default function AdminNav({ isAdmin }: { isAdmin: boolean }) {
+export default function AdminNav({ isAdmin, urgent = 0 }: { isAdmin: boolean; urgent?: number }) {
   const path = usePathname();
   const items: [string, string][] = [
     ['/admin/dashboard', 'מרכז שליטה'],
@@ -40,6 +40,11 @@ export default function AdminNav({ isAdmin }: { isAdmin: boolean }) {
           }
         >
           {label}
+          {href === '/admin/orders' && urgent > 0 && (
+            <span className="nav-alert" title="הזמנות שלא אושרו וקרובות לאספקה" aria-label={`${urgent} הזמנות דחופות לאישור`}>
+              {urgent}
+            </span>
+          )}
         </Link>
       ))}
     </nav>

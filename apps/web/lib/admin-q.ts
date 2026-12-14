@@ -1,7 +1,7 @@
 import 'server-only';
 import { db } from './db';
 import type { Prisma } from '@prisma/client';
-import { isoOf, israelNow } from './orders';
+import { daysUntil, isoOf, israelNow } from './orders';
 
 /** Delivery days that have orders, from today on, plus the chosen one. */
 export async function orderDays(): Promise<string[]> {
@@ -39,6 +39,21 @@ export const STICKER_DEFAULTS: StickerSettings = {
   brand: 'יוחננוף',
 };
 /** across/gap (owner, 2026-12-13 photo): the roll carries 2 labels of 50×25 mm side by side, ~3 mm apart; one printed "page" = one row. */
+
+/** Owner 2026-12-14: an order still awaiting approval this many days (or fewer) before delivery is flagged as urgent and blinks. */
+export const URGENT_DEFAULT = 7;
+export async function urgentDays(): Promise<number> {
+  const row = await db.setting.findUnique({ where: { key: 'approvalAlertDays' } });
+  const n = Number(row?.value);
+  return Number.isInteger(n) && n >= 0 && n <= 60 ? n : URGENT_DEFAULT;
+}
+/** Pending orders whose delivery is within the alert window (including overdue ones). */
+export async function urgentPendingCount(): Promise<number> {
+  const d = await urgentDays();
+  const n = israelNow();
+  const limit = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + d));
+  return db.order.count({ where: { status: 'PENDING_APPROVAL', deliveryDate: { lte: limit } } });
+}
 
 export async function stickerSettings(): Promise<StickerSettings> {
   const row = await db.setting.findUnique({ where: { key: 'stickers' } });
@@ -98,12 +113,16 @@ export async function dayStrip(day?: string) {
     where: { deliveryDate: { gte: today }, status: { notIn: ['CANCELLED', 'REJECTED'] } },
     _count: { _all: true },
   });
-  const info: Record<string, { n: number; pending: number }> = {};
+  const alert = await urgentDays();
+  const info: Record<string, { n: number; pending: number; urgent?: boolean }> = {};
   for (const r of per) {
     const k = isoOf(r.deliveryDate);
     const v = (info[k] ||= { n: 0, pending: 0 });
     v.n += r._count._all;
-    if (r.status === 'PENDING_APPROVAL') v.pending += r._count._all;
+    if (r.status === 'PENDING_APPROVAL') {
+      v.pending += r._count._all;
+      if (daysUntil(r.deliveryDate) <= alert) v.urgent = true;
+    }
   }
   const list = [...new Set([...days, ...(day ? [day] : [])])].sort();
   return { days, list, info };

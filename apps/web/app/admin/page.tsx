@@ -1,12 +1,13 @@
 import AutoSubmit from '@/components/AutoSubmit';
 import Link from 'next/link';
 import { db } from '@/lib/db';
-import { dayStrip, orderDays, validIso } from '@/lib/admin-q';
+import { dayStrip, orderDays, urgentDays, validIso } from '@/lib/admin-q';
+import { currentUser } from '@/lib/auth';
 import DayStrip, { dayMonth, weekday } from '@/components/DayStrip';
-import { fmtDate, isoOf, nextStatus, orderNo } from '@/lib/orders';
+import { daysUntil, fmtDate, isoOf, nextStatus, orderNo } from '@/lib/orders';
 import StatusPill, { NEXT_VERB } from '@/components/StatusPill';
 import OrdersTabs from './OrdersTabs';
-import { orderAction } from '@/app/actions/admin';
+import { orderAction, saveUrgentDays } from '@/app/actions/admin';
 
 export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
   const sp = await searchParams;
@@ -34,6 +35,8 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
       : Promise.resolve([]),
   ]);
   const back = `/admin${day ? `?d=${day}` : ''}`;
+  const [alert, me] = await Promise.all([urgentDays(), currentUser()]);
+  const isAdmin = me?.role === 'ADMIN';
   const { list: strip, info: dayInfo } = await dayStrip(day);
   const live = orders.filter((o) => o.status !== 'CANCELLED' && o.status !== 'REJECTED');
   const kpi = {
@@ -58,36 +61,50 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
             <span className="muted">מכל ימי האספקה</span>
           </div>
           <ul className="queue-list">
-            {pendingList.map((o) => (
-              <li key={o.id}>
-                <Link className="q-no" href={`/admin/orders/${o.id}`}>
-                  {orderNo(o.number)}
-                </Link>
-                <span className="q-main">
-                  <b>{o.customer.name}</b>
-                  <span className="sub">
-                    אספקה {fmtDate(o.deliveryDate)} · {o.lines.reduce((t, l) => t + l.cartons, 0)} קרטונים
-                  </span>
-                </span>
-                <span className="q-act">
-                  {o.cancelRequested ? (
-                    <span className="status s-danger">בקשת ביטול</span>
-                  ) : (
-                    <form action={orderAction}>
-                      <input type="hidden" name="orderId" value={o.id} />
-                      <input type="hidden" name="back" value={back} />
-                      <button className="btn sm" name="act" value="advance">
-                        אישור
-                      </button>
-                    </form>
-                  )}
-                  <Link className="btn-ghost sm" href={`/admin?d=${isoOf(o.deliveryDate)}`}>
-                    ליום האספקה
+            {pendingList.map((o) => {
+              const left = daysUntil(o.deliveryDate);
+              const hot = left <= alert;
+              return (
+                <li key={o.id} className={hot ? 'urgent' : undefined}>
+                  <Link className="q-no" href={`/admin/orders/${o.id}`}>
+                    {orderNo(o.number)}
                   </Link>
-                </span>
-              </li>
-            ))}
+                  <span className="q-main">
+                    <b>{o.customer.name}</b>
+                    <span className="sub">
+                      אספקה {fmtDate(o.deliveryDate)} · {o.lines.reduce((t, l) => t + l.cartons, 0)} קרטונים
+                    </span>
+                    {hot && <span className="urgent-tag">{left < 0 ? 'תאריך האספקה עבר' : left === 0 ? 'אספקה היום' : `עוד ${left} ימים לאספקה`}</span>}
+                  </span>
+                  <span className="q-act">
+                    {o.cancelRequested ? (
+                      <span className="status s-danger">בקשת ביטול</span>
+                    ) : (
+                      <form action={orderAction}>
+                        <input type="hidden" name="orderId" value={o.id} />
+                        <input type="hidden" name="back" value={back} />
+                        <button className="btn sm" name="act" value="advance">
+                          אישור
+                        </button>
+                      </form>
+                    )}
+                    <Link className="btn-ghost sm" href={`/admin?d=${isoOf(o.deliveryDate)}`}>
+                      ליום האספקה
+                    </Link>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
+          {isAdmin && (
+            <form action={saveUrgentDays} className="urgent-form">
+              <input type="hidden" name="back" value={back} />
+              <label htmlFor="urg">הבהוב כשהזמנה לא אושרה עד</label>
+              <input id="urg" name="days" type="number" min={0} max={60} defaultValue={alert} dir="ltr" />
+              <span>ימים לפני האספקה</span>
+              <button className="btn-ghost sm">שמירה</button>
+            </form>
+          )}
         </section>
       )}
       {cancels.length > 0 && (

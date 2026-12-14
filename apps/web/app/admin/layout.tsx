@@ -1,6 +1,7 @@
 import { requireStaff } from '@/lib/auth';
 import { logoutAction } from '@/app/actions/auth';
 import AdminNav from './AdminNav';
+import { urgentPendingCount } from '@/lib/admin-q';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <span className="brand-name">סבתא מסעודי</span>
             <small>ניהול</small>
           </a>
-          <AdminNav isAdmin={u.role === 'ADMIN'} />
+          <AdminNav isAdmin={u.role === 'ADMIN'} urgent={await urgentPendingCount()} />
           <form action={logoutAction} className="adm-user">
             <span className="muted" title={u.name}>
               {u.name}
