@@ -50,7 +50,7 @@ export default async function Production({ searchParams }: { searchParams: Promi
       <DayStrip list={strip} info={info} day={day} base="/admin/production" />
       <form method="get" className="day-other no-print" style={{ marginBottom: 14 }}>
         <label htmlFor="d">יום אחר</label>
-        <input id="d" name="d" type="date" defaultValue={day} />
+        <input id="d" name="d" type="date" defaultValue={day} key={day} />
         <AutoSubmit />
       </form>
       {!day ? (
@@ -72,7 +72,7 @@ export default async function Production({ searchParams }: { searchParams: Promi
               <b className="num">{trays}</b>
             </div>
             <div className="kpi-s">
-              <span>מנות שונות</span>
+              <span>סוגי מנות לייצור</span>
               <b className="num">{list.filter((r) => r.kg > 0).length}</b>
             </div>
             <div className={`kpi-s${pendingKg ? ' warn' : ''}`}>
@@ -96,6 +96,8 @@ export default async function Production({ searchParams }: { searchParams: Promi
                 </thead>
                 {cats.map((c) => {
                   const rs = list.filter((r) => r.cat === c);
+                  const ck = rs.reduce((s, r) => s + r.kg, 0);
+                  const cp = rs.reduce((s, r) => s + r.pending, 0);
                   return (
                     <tbody key={c}>
                       <tr className="grp">
@@ -103,9 +105,9 @@ export default async function Production({ searchParams }: { searchParams: Promi
                           {c}
                         </th>
                         <td className="num">
-                          <b>{kg(rs.reduce((s, r) => s + r.kg, 0))}</b>
+                          <b>{ck ? kg(ck) : '—'}</b>
                         </td>
-                        <td />
+                        <td className="num">{cp ? kg(cp) : ''}</td>
                       </tr>
                       {rs.map((r) => (
                         <tr key={r.sku}>

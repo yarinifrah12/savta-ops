@@ -149,7 +149,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
         <div className="ord-head">
           <form method="get" className="day-other">
             <label htmlFor="d">יום אחר</label>
-            <input id="d" name="d" type="date" defaultValue={day} />
+            <input id="d" name="d" type="date" defaultValue={day} key={day} />
             <AutoSubmit />
           </form>
           {day && (
