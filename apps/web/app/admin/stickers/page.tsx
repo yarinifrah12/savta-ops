@@ -18,6 +18,8 @@ import Barcode from '@/components/Barcode';
  */
 const LIVE = ['APPROVED', 'IN_PRODUCTION', 'READY_TO_SHIP'];
 const dmy = (iso: string) => iso.split('-').reverse().join('/');
+/** Short date for the small label (dd/mm/yy), so the barcode keeps room to scan. */
+const dmyShort = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
 /** Internal barcode (provisional until the owner confirms a format): dish SKU + production date, e.g. 012-261203. */
 const internalCode = (sku: string, iso: string) => `${sku}-${iso.slice(2).replace(/-/g, '')}`;
 
@@ -110,7 +112,7 @@ export default async function Stickers({
         .stk-sheet { display: grid; gap: 14px; justify-content: center; }
         .stk-page { display: grid; grid-template-columns: repeat(${cols}, ${aw}mm); grid-auto-rows: ${ah}mm; gap: 0; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.15); width: ${cols * aw}mm; }
         .stk-page .stk { border-radius: 0; outline: 0.1mm dashed #bbb; border: 0; }
-        .stk { width: ${aw}mm; height: ${ah}mm; }
+        .stk { width: ${aw}mm; height: ${ah}mm; padding: ${(ah * 0.07).toFixed(2)}mm ${(aw * 0.05).toFixed(2)}mm; row-gap: ${(ah * 0.04).toFixed(2)}mm; }
       `
           : `
         @media print {
@@ -124,7 +126,7 @@ export default async function Stickers({
         }
         .stk-sheet { display: grid; gap: 10px; justify-content: center; }
         .stk-roll { display: grid; grid-template-columns: repeat(${across}, ${s.w}mm); column-gap: ${s.gap}mm; padding: 0 ${edge}mm; width: ${rollW}mm; height: ${s.h}mm; box-sizing: border-box; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.15); }
-        .stk { width: ${s.w}mm; height: ${s.h}mm; }
+        .stk { width: ${s.w}mm; height: ${s.h}mm; padding: ${(s.h * 0.07).toFixed(2)}mm ${(s.w * 0.05).toFixed(2)}mm; row-gap: ${(s.h * 0.04).toFixed(2)}mm; }
       `}
       </style>
       <div className="adm-bar no-print">
@@ -209,11 +211,10 @@ export default async function Stickers({
                     </div>
                   </div>
                   <div className="stk-foot">
-                    <div className="stk-date">{dmy(prodDate)}</div>
+                    <div className="stk-date">{s.barcode ? dmyShort(prodDate) : dmy(prodDate)}</div>
                     {s.barcode && (
                       <div className="stk-bcw">
-                        <Barcode value={internalCode(l.product.sku, prodDate)} className="stk-bc" />
-                        <span className="stk-bcn">{internalCode(l.product.sku, prodDate)}</span>
+                        <Barcode value={internalCode(l.product.sku, prodDate)} className="stk-bc" module="0.5cqw" />
                       </div>
                     )}
                   </div>

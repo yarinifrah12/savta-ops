@@ -259,3 +259,18 @@ a.chip[aria-pressed='true'] { color: #fff; }
 .urgent-form input { width: 64px; }
 @media (prefers-reduced-motion: reduce) { .day-chip.urgent, .urgent-tag, .queue-list li.urgent, .nav-alert { animation: none; } }
 .day-chip[aria-current='true'].urgent .cnt.warn { color: #fff; }
+
+/* Sticker v3 (owner photo 2026-12-14: edges were cut by the printer, the box was too big, text too small, barcode too tight to scan).
+   Sizes are in container units: on a 50×25 mm label 1cqw = 0.5 mm and 1cqh = 0.25 mm. */
+.stk { grid-template-rows: auto minmax(0, 1fr) auto; } /* padding and row gap are set per label size on the stickers page: cq units on the container itself resolve against the viewport */
+.stk-top { font-size: 13cqh; line-height: 1.05; gap: 2cqw; }
+.stk-bsd { font-size: 8cqh; }
+.stk-box { margin: 0; border-width: 0.25mm; align-self: center; }
+.stk-dish { font-size: 17cqh; line-height: 1.05; padding: 1cqh 2cqw; -webkit-line-clamp: 2; }
+.stk-qty { min-width: 0; padding: 0 2.5cqw; border-inline-start-width: 0.25mm; }
+.stk-qty b { font-size: 22cqh; }
+.stk-qty span { font-size: 8cqh; }
+.stk-foot { align-items: stretch; justify-content: space-between; gap: 5cqw; }
+.stk-foot .stk-date, .stk-foot:has(.stk-bcw) .stk-date { font-size: 13cqh; align-self: center; white-space: nowrap; }
+.stk-foot .stk-bcw { flex: 0 0 auto; display: flex; align-items: stretch; justify-content: flex-end; background: #fff; }
+.stk-bc { width: auto; height: 22cqh; }
