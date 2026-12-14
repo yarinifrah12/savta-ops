@@ -275,3 +275,9 @@ a.chip[aria-pressed='true'] { color: #fff; }
 .stk-foot .stk-bcw { flex: 0 0 auto; display: flex; align-items: stretch; justify-content: flex-end; background: #fff; }
 .stk-bc { width: auto; height: 22cqh; }
 .kpi-s .kpi-sub { display: block; color: var(--warning); font-size: 13px; font-weight: 600; }
+
+/* Checkout: the delivery date is never pre-selected; until it is chosen the block stands out (owner, 2026-12-14). */
+.date-pick { border-radius: var(--r-md); }
+.date-pick.need { outline: 2px solid var(--danger); outline-offset: 8px; animation: urgent-pulse 1.6s ease-in-out 3; }
+.date-pick .need-msg { margin: 0 0 8px; color: var(--danger); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .date-pick.need { animation: none; } }

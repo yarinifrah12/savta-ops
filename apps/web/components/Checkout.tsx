@@ -29,7 +29,7 @@ export default function Checkout(props: {
   const saved = c.delivery;
   const [d, setD] = useState<Delivery>(() => ({
     siteId: props.sites[0]?.id || '',
-    date: props.dates[0] || '',
+    date: '', // never pre-selected: the customer picks the delivery date themselves (owner, 2026-12-14)
     window: props.windows[0],
     name: props.me.name,
     phone: props.me.phone,
@@ -44,11 +44,24 @@ export default function Checkout(props: {
       ...x,
       ...saved,
       siteId: props.sites.some((s) => s.id === saved.siteId) ? saved.siteId : x.siteId,
-      date: props.dates.includes(saved.date) ? saved.date : x.date,
+      date: props.dates.includes(saved.date) ? saved.date : '',
     }));
   }, [saved, props.sites, props.dates]);
 
   const [err, setErr] = useState('');
+  const dateRef = useRef<HTMLDivElement>(null);
+  const askDate = () => {
+    dateRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    (dateRef.current?.querySelector('button') as HTMLButtonElement | null)?.focus({ preventScroll: true });
+  };
+  // Opening the checkout with no date chosen brings the date choice into view.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (!d.date) askDate();
+    }, 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [sending, setSending] = useState(false);
   const up = (k: keyof Delivery, v: string) => {
     const next = { ...d, [k]: v };
@@ -64,6 +77,10 @@ export default function Checkout(props: {
   async function send() {
     setErr('');
     if (!props.sites.length) return setErr('אין כתובת אספקה בחשבון. נא לפנות אלינו כדי להוסיף אחת.');
+    if (!d.date) {
+      askDate();
+      return setErr('צריך לבחור תאריך אספקה.');
+    }
     setSending(true);
     const r = await submitOrder({
       siteId: d.siteId,
@@ -91,16 +108,23 @@ export default function Checkout(props: {
         <h1>פרטי אספקה וסיכום</h1>
         <p className="lede">מזמינים לפחות שבוע מראש. הזמנה עד 12:00 יכולה לצאת לאספקה בעוד 7 ימים. ההפצה בימים ראשון, שלישי וחמישי.</p>
 
-        <h2 className="q-title" id="qd">תאריך אספקה</h2>
-        <div className="win-grid" role="radiogroup" aria-labelledby="qd">
-          {props.dates.map((x) => (
-            <button key={x} type="button" className="chip win" role="radio" aria-checked={d.date === x} onClick={() => up('date', x)}>
-              {dayFmt(x)}
-            </button>
-          ))}
+        <div ref={dateRef} className={`date-pick${d.date ? '' : ' need'}`}>
+          <h2 className="q-title" id="qd">
+            תאריך אספקה
+          </h2>
+          {!d.date && <p className="need-msg">בחרו תאריך אספקה להזמנה הזו</p>}
+          <div className="win-grid" role="radiogroup" aria-labelledby="qd">
+            {props.dates.map((x) => (
+              <button key={x} type="button" className="chip win" role="radio" aria-checked={d.date === x} onClick={() => up('date', x)}>
+                {dayFmt(x)}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <h2 className="q-title" id="qw">שעת אספקה</h2>
+        <h2 className="q-title" id="qw">
+          שעת אספקה
+        </h2>
         <div className="win-grid" role="radiogroup" aria-labelledby="qw">
           {props.windows.map((w) => (
             <button key={w} type="button" className="chip win" role="radio" aria-checked={d.window === w} onClick={() => up('window', w)}>
@@ -110,7 +134,9 @@ export default function Checkout(props: {
         </div>
         <p className="hint">חלון האספקה הוא בקשה. השעה הסופית נקבעת בתכנון המסלול.</p>
 
-        <h2 className="q-title" id="qs">כתובת למשלוח</h2>
+        <h2 className="q-title" id="qs">
+          כתובת למשלוח
+        </h2>
         {props.sites.length ? (
           <div className="site-grid" role="radiogroup" aria-labelledby="qs">
             {props.sites.map((s) => (
@@ -198,7 +224,7 @@ export default function Checkout(props: {
             </p>
           )}
           <button className="btn" disabled={!ids.length || blocked.size > 0 || sending} onClick={send} data-testid="submit-order">
-            {sending ? 'שולח…' : `שליחת הזמנה · ${n} קרטונים`}
+            {sending ? 'שולח…' : d.date ? `שליחת הזמנה · ${n} קרטונים` : 'בחירת תאריך אספקה'}
           </button>
         </aside>
       </main>

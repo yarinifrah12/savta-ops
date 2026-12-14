@@ -57,8 +57,9 @@ export const cart = {
   setDelivery(d: Delivery) {
     save({ ...cache, delivery: d });
   },
+  /** After an order is sent: empty the cart and forget the delivery date, so the next order's date is chosen again (owner, 2026-12-14). */
   clearLines() {
-    save({ ...cache, lines: {} });
+    save({ ...cache, lines: {}, delivery: cache.delivery ? { ...cache.delivery, date: '' } : cache.delivery });
   },
 };
 
