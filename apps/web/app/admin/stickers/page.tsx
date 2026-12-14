@@ -159,7 +159,7 @@ export default async function Stickers({
       <form method="get" className="card-box inline-form no-print" style={{ marginBottom: 14 }}>
         {day && <input type="hidden" name="d" value={day} />}
         <div className="fld">
-          <label htmlFor="p">תאריך על המדבקה</label>
+          <label htmlFor="p">תאריך ייצור (נכנס לברקוד)</label>
           <input id="p" name="p" type="date" defaultValue={prodDate} />
         </div>
         <div className="fld">
@@ -211,7 +211,7 @@ export default async function Stickers({
                     </div>
                   </div>
                   <div className="stk-foot">
-                    <div className="stk-date">{s.barcode ? dmyShort(prodDate) : dmy(prodDate)}</div>
+                    <div className="stk-date">{s.barcode ? dmyShort(isoOf(l.order.deliveryDate)) : dmy(isoOf(l.order.deliveryDate))}</div>
                     {s.barcode && (
                       <div className="stk-bcw">
                         <Barcode value={internalCode(l.product.sku, prodDate)} className="stk-bc" module="0.5cqw" />
