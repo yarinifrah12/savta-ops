@@ -1,0 +1,16 @@
+# Use when the server already runs a reverse proxy on 80/443 (e.g. the lee-bar Caddy in /opt/leebar/deploy).
+# Our Caddy is not started; the app joins that proxy's Docker network as "savta-app".
+# Enable with COMPOSE_FILE=docker-compose.yml:docker-compose.behind-proxy.yml in .env
+# and in the existing Caddyfile:  masoudi.lee-bar.co.il { encode zstd gzip  reverse_proxy savta-app:3000 }
+services:
+  caddy:
+    profiles: ["own-proxy"]
+  app:
+    networks:
+      default: {}
+      proxy:
+        aliases: [savta-app]
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-deploy_default}
