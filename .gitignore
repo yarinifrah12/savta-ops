@@ -7,3 +7,4 @@ dist
 coverage
 apps/web/next-env.d.ts
 tsconfig.tsbuildinfo
+deploy/aws/backups

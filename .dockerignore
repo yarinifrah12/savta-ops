@@ -1,0 +1,7 @@
+**/node_modules
+**/.next
+**/.env
+**/.dev-outbox
+.git
+deploy/aws/.env
+deploy/aws/backups
