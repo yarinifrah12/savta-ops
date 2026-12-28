@@ -44,3 +44,8 @@ Only after step 4 is checked: Render → masoudi → Settings → Delete/Suspend
 ```sh
 git pull && docker compose up -d --build app
 ```
+
+## Off-site backup copy (S3)
+Bucket `savta-masoudi-backups-<account>` in il-central-1: private, objects expire after 400 days. The server role
+has an inline policy `savta-backups-put` allowing only `s3:PutObject` into it. Set `OFFSITE_BUCKET=` in `.env` and add
+`/etc/cron.d/savta-offsite`: `30 * * * * root /opt/savta/savta-ops/deploy/aws/offsite-backup.sh >> /var/log/savta-offsite.log 2>&1`.
