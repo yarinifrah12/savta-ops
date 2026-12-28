@@ -148,10 +148,23 @@ export async function passwordLogin(rawEmail: string, pw: string): Promise<{ ok:
   return { ok: true, role: user.role };
 }
 
-/** New activation link token for a user. Any earlier link stops working; the current password keeps working until replaced. */
+/**
+ * Activation link token for a user. The token is derived from the user and the link's expiry, so pressing
+ * "send again" while a link is still valid gives the SAME link: the customer is never confused by several
+ * links (owner, 2026-12-28). A new link is made only after activation or expiry.
+ */
+const inviteToken = (userId: string, exp: Date) =>
+  createHmac('sha256', authSecret()).update(`invite:${userId}:${exp.getTime()}`).digest('base64url');
+
 export async function issueInvite(userId: string): Promise<string> {
-  const token = randomBytes(32).toString('base64url');
-  await db.user.update({ where: { id: userId }, data: { inviteHash: sha(token), inviteExpires: new Date(Date.now() + INVITE_MS) } });
+  const u = await db.user.findUniqueOrThrow({ where: { id: userId } });
+  if (u.inviteHash && u.inviteExpires && u.inviteExpires.getTime() > Date.now() + 24 * 3600 * 1000) {
+    const same = inviteToken(u.id, u.inviteExpires);
+    if (sha(same) === u.inviteHash) return same;
+  }
+  const exp = new Date(Date.now() + INVITE_MS);
+  const token = inviteToken(userId, exp);
+  await db.user.update({ where: { id: userId }, data: { inviteHash: sha(token), inviteExpires: exp } });
   return token;
 }
 

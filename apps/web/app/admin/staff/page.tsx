@@ -27,7 +27,7 @@ export default async function Staff({ searchParams }: { searchParams: Promise<{ 
                   {!u.active ? 'מושבת' : u.passwordHash ? 'פעיל' : 'ממתין להפעלה'}
                   {u.active && u.inviteExpires && u.inviteExpires > new Date() && (
                     <div className="muted" style={{ fontSize: 13 }}>
-                      יש קישור פעיל עד {new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }).format(u.inviteExpires)}. לחיצה על הכפתור תבטל אותו ותיצור חדש.
+                      יש קישור פעיל עד {new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }).format(u.inviteExpires)}. לחיצה על הכפתור תציג שוב את אותו קישור.
                     </div>
                   )}
                 </td>
