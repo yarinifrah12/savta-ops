@@ -3,7 +3,15 @@ import { useActionState, useState } from 'react';
 import { inviteLinkAction, type InviteState } from '@/app/actions/admin';
 
 /** Shows a one-time activation link once, with a copy button and a WhatsApp share. */
-export default function InviteLink({ userId, hasPassword }: { userId: string; hasPassword: boolean }) {
+/** Israeli mobile (05x / +972) to wa.me digits, so WhatsApp opens the chat with that person directly. */
+function waPhone(phone?: string | null): string {
+  const d = (phone || '').replace(/\D/g, '');
+  if (/^05\d{8}$/.test(d)) return '972' + d.slice(1);
+  if (/^9725\d{8}$/.test(d)) return d;
+  return '';
+}
+
+export default function InviteLink({ userId, hasPassword, phone }: { userId: string; hasPassword: boolean; phone?: string | null }) {
   const [s, act, pending] = useActionState<InviteState, FormData>(inviteLinkAction, {});
   const [copied, setCopied] = useState(false);
   if (s.link) {
@@ -15,7 +23,7 @@ export default function InviteLink({ userId, hasPassword }: { userId: string; ha
         <button type="button" className="btn-ghost sm" onClick={() => navigator.clipboard.writeText(s.link!).then(() => setCopied(true))}>
           {copied ? 'הועתק' : 'העתקה'}
         </button>
-        <a className="btn-ghost sm" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">
+        <a className="btn-ghost sm" href={`https://wa.me/${waPhone(phone)}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">
           וואטסאפ
         </a>
       </div>

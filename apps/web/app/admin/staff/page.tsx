@@ -31,7 +31,7 @@ export default async function Staff({ searchParams }: { searchParams: Promise<{ 
                     </div>
                   )}
                 </td>
-                <td>{u.active && <InviteLink userId={u.id} hasPassword={!!u.passwordHash} />}</td>
+                <td>{u.active && <InviteLink userId={u.id} hasPassword={!!u.passwordHash} phone={u.phone} />}</td>
               <td>
                 {u.id !== me.id && (
                   <form action={toggleUser}>

@@ -45,7 +45,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                     </div>
                   )}
                 </td>
-                <td>{u.active && <InviteLink userId={u.id} hasPassword={!!u.passwordHash} />}</td>
+                <td>{u.active && <InviteLink userId={u.id} hasPassword={!!u.passwordHash} phone={u.phone} />}</td>
                 <td>
                   <form action={toggleUser}>
                     <input type="hidden" name="userId" value={u.id} />
