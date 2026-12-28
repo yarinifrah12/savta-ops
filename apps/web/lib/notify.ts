@@ -61,3 +61,35 @@ export async function notifyOrder(orderId: string, kind: Kind, note?: string | n
       .catch(() => {});
   }
 }
+
+/**
+ * New order alert to the operating staff (owner, 2026-12-28: "מיילים לאפרת נכנסה הזמנה חדשה").
+ * Goes to every active user with role STAFF. Never blocks the order.
+ */
+export async function notifyStaffNewOrder(orderId: string): Promise<void> {
+  try {
+    const [o, staff] = await Promise.all([
+      db.order.findUnique({ where: { id: orderId }, include: { site: true, customer: true, lines: { select: { cartons: true } } } }),
+      db.user.findMany({ where: { role: 'STAFF', active: true }, select: { email: true } }),
+    ]);
+    if (!o || !staff.length) return;
+    const no = orderNo(o.number);
+    const cartons = o.lines.reduce((s, l) => s + l.cartons, 0);
+    const text = [
+      'נכנסה הזמנה חדשה שמחכה לאישור.',
+      '',
+      `הזמנה: ${no}`,
+      `לקוח: ${o.customer.name}`,
+      `כתובת: ${o.site.name}`,
+      `אספקה: ${fmtDate(o.deliveryDate)}, ${o.deliveryWindow}`,
+      `קרטונים: ${cartons}`,
+      '',
+      `לאישור ההזמנה: ${await baseUrl()}/admin/orders/${o.id}`,
+    ].join('\n');
+    for (const s of staff) await sendMail(s.email, `הזמנה חדשה ${no} · ${o.customer.name}`, text);
+  } catch (e) {
+    await db.auditLog
+      .create({ data: { action: 'notify.failed', actorId: null, target: orderId, detail: `STAFF_NEW: ${e instanceof Error ? e.message : 'error'}` } })
+      .catch(() => {});
+  }
+}

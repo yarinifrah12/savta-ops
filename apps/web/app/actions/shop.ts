@@ -1,6 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { notifyOrder } from '@/lib/notify';
+import { notifyOrder, notifyStaffNewOrder } from '@/lib/notify';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { audit, requireCustomer } from '@/lib/auth';
@@ -25,6 +25,7 @@ export async function submitOrder(input: unknown): Promise<SubmitResult> {
   try {
     const o = await createOrder({ id: u.id, customerId: u.customerId }, input);
     await notifyOrder(o.id, 'RECEIVED');
+    await notifyStaffNewOrder(o.id);
     revalidatePath('/orders');
     return { ok: true, orderId: o.id };
   } catch (e) {
