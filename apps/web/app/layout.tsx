@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'סבתא מסעודי | הזמנות לעסקים',
-  description: 'אוכל ביתי לעסקים. הזמנה בקרטונים שלמים.',
+  metadataBase: new URL(process.env.APP_URL || 'https://masoudi.lee-bar.co.il'),
+  title: 'סבתא מסעודי',
+  description: 'מערכת הזמנות ללקוחות עסקיים',
+  openGraph: { title: 'סבתא מסעודי', description: 'מערכת הזמנות ללקוחות עסקיים', images: ['/logo.png'], locale: 'he_IL', type: 'website' },
   robots: { index: false, follow: false },
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#3b1f14' };
